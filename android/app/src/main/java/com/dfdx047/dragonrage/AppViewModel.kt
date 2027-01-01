@@ -76,7 +76,7 @@ class AppViewModel @JvmOverloads constructor(app: Application, val game: Game = 
     private val resolver = app.contentResolver
     private val installer = GameDataInstaller(app, paths, resolver)
     /** The Tag Team / Power Scale import (the PC v0.4.1 recipe applied to the player's BETA 8 image). */
-    val tagTeam = TagTeamImport(paths, resolver)
+    val tagTeam = TagTeamImport(paths, resolver, app.assets)
     /** The PC v0.5 game data over that import (the PC's own update package). */
     val tagTeamV05 = com.dfdx047.dragonrage.data.TagTeamV05Update(paths)
     /** Budokai Tenkaichi 4's set-up (its own: the image is checked and read in place); null for Budokai Tenkaichi 3. */
@@ -746,6 +746,13 @@ class AppViewModel @JvmOverloads constructor(app: Application, val game: Game = 
 
     // (after the state above: properties are set up in order, and this reads _update)
     init {
+        if (com.dfdx047.dragonrage.data.MOD_BUILD && BuildConfig.VERSION_NAME.startsWith("0.5-alpha-nightly.")) {
+            if (updatePrefs.enrollNightlyOnce()) {
+                ActivityLog.info("update", "channel=${updatePrefs.channel} onLaunch=${updatePrefs.checkOnLaunch}")
+            } else {
+                ActivityLog.warn("update", "Nightly enrollment could not be persisted")
+            }
+        }
         // The mod asks first (as its PC installer does): nothing is looked up until the player chose.
         if (com.dfdx047.dragonrage.data.MOD_BUILD && !updatePrefs.asked) _update.value = UpdateState.Ask
         else if (!com.dfdx047.dragonrage.data.MOD_BUILD || updatePrefs.checkOnLaunch) checkForUpdate(manual = false)

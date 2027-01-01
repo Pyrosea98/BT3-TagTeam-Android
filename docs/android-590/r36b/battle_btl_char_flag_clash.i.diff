@@ -1,0 +1,46 @@
+--- 
++++ 
+@@ -1503,7 +1503,7 @@
+         c->lead = 0;
+         state++;
+ 
+-        port_beam_audio_begin(chr0->player);
++        {extern int DFClashResult(int,int,int,int);DFClashResult(chr0->player,chr1->player,0,1);}port_beam_audio_begin(chr0->player);
+         if(chr0->player>=2){extern void StreamSe_PlayDefault(s32,s32);StreamSe_PlayDefault(0,0x8D30);}
+         else
+ 
+@@ -1536,14 +1536,14 @@
+             }
+         }
+         c->timer++;
+-        if (c->timer >= 0x6A*port_clash_scale(1)) {
++        extern int DFLength30(int,int);if (c->timer >= DFLength30(chr0->player,chr1->player)+0x6A*(DFLength30(chr0->player,chr1->player)?1:port_clash_scale(1))) {
+             c->timer = 0;
+             state++;
+         }
+         break;
+     case 3:
+         if (c->timer == 0) {
+-            if (c->lead == 0) {
++            {extern int DFClashResult(int,int,int,int);c->lead=DFClashResult(chr0->player,chr1->player,c->lead,3);}if (c->lead == 0) {
+                 c->lead = BtlChar_FrameMod(2) ? 1 : -1;
+             }
+             if (c->lead > 0) {
+@@ -1605,7 +1605,7 @@
+ 
+ 
+ 
+-            if (BtlSuper_IsThrow(winner, cls)) {
++            extern int DFSoloClash(int,int);if(!DFSoloClash(winner->player,loser->player)&&BtlSuper_IsThrow(winner, cls)){
+                 BtlColl_StartThrow(winner, loser, cls, BtlSuper_GetFlags(winner, cls));
+ 
+                 {extern void Port_AssistClashThrow(int,int);Port_AssistClashThrow(winner->player,loser->player);}
+@@ -1658,7 +1658,7 @@
+         state = 0;
+         break;
+     }
+-    c->bias = BtlClash_CalcBias(c->lead);
++    {extern int DFLength30(int,int);extern int DF31lead(int);if(state==2&&DFLength30(chr0->player,chr1->player))c->lead=DF31lead(chr0->player);}c->bias = BtlClash_CalcBias(c->lead);
+     BtlCharApi_GetNodePos(gPortClash[0], 0x11, &a);
+     BtlCharApi_GetNodePos(gPortClash[1], 0x11, &b);
+     Vec4_Lerp(&c->mid, &b, &a, c->bias * 0x800000p-24f + 0x800000p-24f);

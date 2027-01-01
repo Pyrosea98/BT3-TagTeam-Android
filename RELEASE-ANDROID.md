@@ -1,5 +1,9 @@
 # Android release record
 
+## Android Nightly 590
+
+[Launcher source, ARM64 changes and provenance](docs/android-590/README.md) · [Release notes](https://github.com/Pyrosea98/BT3-TagTeam-Android/releases/tag/v0.5.alpha.nightly.590)
+
 ## v0.5.alpha.3-hotfix1
 
 Version 0.5.alpha.3-hotfix1 (518): the in-game menu (ui_android.inc) starts with the Tag Team settings, one page per PC

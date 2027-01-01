@@ -1,0 +1,10 @@
+--- 
++++ 
+@@ -1580,6 +1580,7 @@
+     if (tbl[act->current] != 0) {
+         tbl[act->current](chr, 2);
+     }
++    {extern int DFRequest(int,int,int);act->request=DFRequest(chr->player,act->current,act->request);}
+     BtlAct_CheckForced(chr);
+ 
+     if (moonLaunch != -1 && !BtlChar_IsDead(chr) && act->request != moonLaunch) {

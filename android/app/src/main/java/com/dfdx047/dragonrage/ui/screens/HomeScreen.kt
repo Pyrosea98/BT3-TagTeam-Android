@@ -104,7 +104,7 @@ fun HomeScreen(vm: AppViewModel) {
     // the Tag Team import's choices (the PC installer's: 2x maps by default, recommended settings, completed save)
     var maps by remember { mutableStateOf(com.dfdx047.dragonrage.data.TagTeamImport.Maps.DOUBLE) }
     var recommended by remember { mutableStateOf(true) }
-    var completedSave by remember { mutableStateOf(true) }
+    var completedSave by remember { mutableStateOf(false) }
     var recipeUri by remember { mutableStateOf<android.net.Uri?>(null) }
     val pickIso = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.importTagTeam(uri, maps, recommended, completedSave, recipeUri)
@@ -138,7 +138,7 @@ fun HomeScreen(vm: AppViewModel) {
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = completedSave, onCheckedChange = { completedSave = it })
-            Text("Start with a completed save (only if you have no save yet)", style = MaterialTheme.typography.bodySmall)
+            Text("Unlock everything with a completed save (optional, for new profiles only)", style = MaterialTheme.typography.bodySmall)
         }
         Text(
             "Pick your Power Scale BETA 8 ISO: the original, or the R4 normal / 2x image from the manual. " +
@@ -204,7 +204,10 @@ fun HomeScreen(vm: AppViewModel) {
                         val imported = remember(s) { vm.importedAs() }
                         Text(
                             if (imported != null) {
-                                "Tag Team + Real Power Scale v${vm.tagTeamV05.dataVersion()} · ${if (imported.first == "2x") "2x maps" else "normal maps"} · " +
+                                val context = androidx.compose.ui.platform.LocalContext.current
+                                val updatedAt = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+                                val version = vm.tagTeamV05.installedDisplayVersion(imported.first, updatedAt)
+                                "Tag Team + Real Power Scale v$version · ${stringResource(if (imported.first == "2x") R.string.esencia_imported_maps_double else R.string.esencia_imported_maps_normal)} · " +
                                     (if (imported.second == "original") "Power Scale BETA 8" else "R4 ${imported.second.removePrefix("r4-")} image") +
                                     " · ${s.files} files"
                             } else stringResource(if (s.modified) R.string.game_data_ok_mod else R.string.game_data_ok, s.files, formatBytes(s.bytes)),
@@ -233,7 +236,7 @@ fun HomeScreen(vm: AppViewModel) {
                     var again by remember { mutableStateOf(false) }
                     if (again) ImportChoices()
                     Column {
-                        TextButton(onClick = { again = !again }) { Text(if (again) stringResource(R.string.cancel) else "Import again (update / other map size)") }
+                        TextButton(onClick = { again = !again }) { Text(if (again) stringResource(R.string.cancel) else stringResource(R.string.esencia_import_again)) }
                         TextButton(onClick = { confirmRemove = true }) { Text(stringResource(R.string.remove_game_data)) }
                     }
                     if (hasPrevious) {

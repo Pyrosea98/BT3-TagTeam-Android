@@ -108,6 +108,7 @@ class GameMenu(
     interface Actions {
         fun resumed()
         fun quit()
+        fun unlockWishRewards(): Boolean
         fun editTouchLayout()
         fun touchOptions()
         fun padButtons()
@@ -216,7 +217,7 @@ private class MenuValues(private val file: () -> EngineSettings) {
 
     companion object {
         val KEYS = listOf(
-            "scale4", "aspect_milli", "filter", "smooth_2d", "texture_pack", "texture_count", "gpu_api", "running_gl",
+            "scale4", "aspect_milli", "filter", "smooth_2d", "texture_pack", "texture_count", "gpu_api", "running_gl", "group_layers", "map_scale_profile",
             "frame_skip", "frag_depth", "interp", "present", "meter", "fx_off", "glow", "music", "effects", "voices",
             "stage_sounds", "music_follows_speed", "hud_layout", "menus_43", "side_bars", "menu_font_id", "battle_font_id",
             "text_font_id", "clash_square", "clash_square_x", "chat", "game_speed", "skip_logos", "skip_intro",
@@ -244,6 +245,11 @@ private fun MenuScreen(
     }
     var page by remember { mutableStateOf(Page.VIDEO) }
     var askQuit by remember { mutableStateOf(false) }
+    // the Tag Team settings, first: the game's own pages (as the PC's settings window has them), named by the game
+    val modPages = remember(game) {
+        if (game == Game.BT4) emptyList() else MenuBridge.text("mod_pages").split('\n').filter { it.isNotBlank() }
+    }
+    val openMod: (Int) -> Unit = { i -> closeMenu(); MenuBridge.action(MenuBridge.ACTION_MOD_PAGE + i) }
     val scheme = MaterialTheme.colorScheme
 
     Box(
@@ -263,6 +269,11 @@ private fun MenuScreen(
                             Modifier.width(184.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
+                            if (modPages.isNotEmpty()) {
+                                Text("TAG TEAM", style = MaterialTheme.typography.labelLarge, color = scheme.primary, modifier = Modifier.padding(start = 8.dp, top = 4.dp))
+                                modPages.forEachIndexed { i, name -> PageButton(Icons.Rounded.Star, name, false) { openMod(i) } }
+                                Text("DRAGON RAGE", style = MaterialTheme.typography.labelLarge, color = scheme.onBackground.copy(alpha = 0.6f), modifier = Modifier.padding(start = 8.dp, top = 8.dp))
+                            }
                             pages.forEach { p -> PageButton(pageIcon(p), pageName(l, p), p == page) { page = p } }
                         }
                         Spacer(Modifier.width(12.dp))
@@ -270,6 +281,10 @@ private fun MenuScreen(
                     }
                 } else {
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        modPages.forEachIndexed { i, name ->
+                            FilterChip(selected = false, onClick = { openMod(i) }, label = { Text(name) },
+                                leadingIcon = { Icon(Icons.Rounded.Star, null, Modifier.size(18.dp)) })
+                        }
                         pages.forEach { p ->
                             FilterChip(selected = p == page, onClick = { page = p }, label = { Text(pageName(l, p)) },
                                 leadingIcon = { Icon(pageIcon(p), null, Modifier.size(18.dp)) })
@@ -387,7 +402,7 @@ private fun PageContent(
             Page.INTERFACE -> InterfacePage(l, v)
             Page.CONTROLS -> ControlsPage(l, game, v, actions, closeMenu)
             Page.ONLINE -> OnlinePage(l, v)
-            Page.CHEATS -> CheatsPage(l, v)
+            Page.CHEATS -> CheatsPage(l, v, game == Game.BT3, actions::unlockWishRewards)
         }
     }
     }
@@ -561,6 +576,14 @@ private fun VideoPage(l: L, game: Game, v: MenuValues) {
                 "Vale desde el próximo inicio del juego. Si no arranca, se prueba el otro."),
             listOf("Vulkan" to 0, "OpenGL ES" to 1), v.get("gpu_api", 0),
         ) { v.set("gpu_api", it) }
+        if (game == Game.BT3 && !gl) {
+            SwitchRow(
+                l.t("Group model layers", "Agrupar camadas do modelo", "Agrupar capas del modelo"),
+                l.t("Experimental. Requires Vulkan stencil support.", "Experimental. Requer stencil no Vulkan.",
+                    "Experimental. Requiere soporte de esténcil en Vulkan."),
+                v.get("group_layers", 0) != 0,
+            ) { v.set("group_layers", if (it) 1 else 0) }
+        }
         if (game == Game.BT4 && com.dfdx047.dragonrage.data.EngineSettings.hasArmsx2Renderer(androidx.compose.ui.platform.LocalContext.current)) {
             Choice(
                 l.t("Renderer", "Renderizador", "Renderizador"),
@@ -570,6 +593,7 @@ private fun VideoPage(l: L, game: Game, v: MenuValues) {
                 listOf("ARMSX2" to 1, l.t("Dragon Rage (experimental)", "Dragon Rage (experimental)", "Dragon Rage (experimental)") to 0), v.get("bt4_renderer", 1),
             ) { v.set("bt4_renderer", it) }
         }
+        if (game == Game.BT3) MapProfileChoice(l, v)
         val gpu = v.texts["gpu"].orEmpty()
         Note("${l.t("Running now", "Rodando agora", "Ahora")}: ${if (gl) "OpenGL ES" else "Vulkan"}${if (gpu.isNotEmpty()) "  ·  GPU: $gpu" else ""}")
     }
@@ -798,7 +822,16 @@ private fun OnlinePage(l: L, v: MenuValues) {
 }
 
 @Composable
-private fun CheatsPage(l: L, v: MenuValues) {
+private fun CheatsPage(l: L, v: MenuValues, supportsWishes: Boolean, unlockWishes: () -> Boolean) {
+    if (supportsWishes) Card(l.t("Unlock content", "Desbloquear conteúdo", "Desbloquear contenido")) {
+        var status by remember { mutableIntStateOf(0) }
+        BigButton(l.t("Unlock everything", "Desbloquear tudo",
+            "Desbloquear todo")) { status = if (unlockWishes()) 1 else -1 }
+        if (status == 1) Note(l.t("Applies when you reopen the game.", "Vale ao reabrir o jogo.",
+            "Se aplica al volver a abrir el juego."))
+        if (status == -1) Note(l.t("Could not save the request.", "Não foi possível salvar o pedido.",
+            "No se pudo guardar la solicitud."))
+    }
     Card(l.t("Game speed", "Velocidade do jogo", "Velocidad del juego")) {
         StepRow(
             l.t("Speed", "Velocidade", "Velocidad"),
@@ -813,7 +846,7 @@ private fun CheatsPage(l: L, v: MenuValues) {
             }
         }
     }
-    Card(l.t("Unlock everything", "Desbloquear tudo", "Desbloquear todo")) {
+    if (!supportsWishes) Card(l.t("Unlock everything", "Desbloquear tudo", "Desbloquear todo")) {
         Note(l.t("All characters, stages, music, items and the most Zenni: a debug function the developers left in. It empties your " +
             "records list and becomes permanent when the game saves. Use it from the main menu on.",
             "Todos os personagens, cenários, músicas, itens e o máximo de Zenni: uma função de debug que os desenvolvedores deixaram. " +
@@ -847,3 +880,40 @@ private fun CheatsPage(l: L, v: MenuValues) {
     }
 }
 
+
+@Composable
+private fun MapProfileChoice(l: L, v: MenuValues) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var pending by remember { mutableStateOf<Int?>(null) }
+    var error by remember { mutableStateOf(false) }
+    Choice(
+        l.t("Map size", "Tamanho do mapa", "Tamaño de mapa"),
+        l.t("Applied next time the game starts.", "Vale no próximo início do jogo.",
+            "Se aplica la próxima vez que abras el juego."),
+        listOf(l.t("Installed", "Instalado", "Instalado") to 0, "1×" to 1, "2×" to 2, "4×" to 3),
+        v.get("map_scale_profile", 0),
+    ) {
+        if (pending == null) {
+            error = false
+            if (it == 0) v.set("map_scale_profile", 0) else pending = it
+        }
+    }
+    if (pending != null) Note(l.t("Preparing map files…", "Preparando mapas…", "Preparando archivos de mapas…"))
+    if (error) Note(l.t("Map preparation failed. The previous size is still selected.",
+        "Falha ao preparar mapas. O tamanho anterior continua selecionado.",
+        "Falló la preparación de mapas. Se conserva el tamaño anterior."))
+    LaunchedEffect(pending) {
+        val selected = pending ?: return@LaunchedEffect
+        try {
+            EsenciaMapProfiles.prepare(context, selected)
+            v.set("map_scale_profile", selected)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.e("bt3", "Map profile preparation failed", e)
+            error = true
+        } finally {
+            pending = null
+        }
+    }
+}

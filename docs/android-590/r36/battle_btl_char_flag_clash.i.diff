@@ -1,0 +1,11 @@
+--- 
++++ 
+@@ -1601,6 +1601,6 @@
+             BtlChar_SetHeldFlag(winner, 0xC3);
+ 
+-            extern int Port_PowerArmorProtectsFinish(int,int);
+-            BtlChar_SetHeldFlag(loser,Port_PowerArmorProtectsFinish(winner->player,loser->player)?0xC3:0xC2);
++            extern int Port_PowerArmorProtectsFinish(int,int),burst706(void);
++            BtlChar_SetHeldFlag(loser,burst706()>=0||Port_PowerArmorProtectsFinish(winner->player,loser->player)?0xC3:0xC2);
+ 
+ 

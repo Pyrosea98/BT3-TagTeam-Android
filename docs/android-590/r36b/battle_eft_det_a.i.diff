@@ -1,0 +1,57 @@
+--- 
++++ 
+@@ -1507,6 +1507,18 @@
+              if(Port_StorySpiritBallPass(rec->objId))continue;}
+         }
+ 
++        {
++          extern int DF31assist(int);extern void DF31report(int,float,float,float);
++          int enemy=DF31assist(rec->objId);
++          if(enemy>=0){
++              EftDetShape sub=rec->shape;
++              DF31report(0,sub.bounds.min[0],sub.bounds.min[1],sub.bounds.min[2]);
++              if((unsigned)sub.type<2 && test[sub.type](BtlObj_Get(enemy),&sub)&&(!(sub.hitFlags&1)||sub.dist<sub.stageDist)){
++                  DF31report(1,sub.contact.x,sub.contact.y,sub.contact.z);
++                  rec->shape=sub;EftHit_SetTaskFlag(i,9,sub.contact);continue;
++              }
++          }
++        }
+         if (EftHit_CanHit(rec, 1)) {
+             s32 target = list->rec[i].objId ^ 1;
+             s32 ok;
+@@ -1763,19 +1775,21 @@
+ }
+ # 1342 "./src/battle/eft_det_a.c"
+ void EftDet_ClashPass(void) {
++    extern int DFTest37(int,int,int,int),DFMeet37(int,int);
+     EftDetList *list;
+     s32 i;
+     s32 j;
+ 
+     list = EftHit_GetList();
++    for(i=0;i<list->count;i++)DFTest37(list->rec[i].objId,list->count,list->rec[i].type,(int)list->rec[i].pos.z);
+     for (i = 0; i < list->count - 1; i++) {
+-        if (EftHit_CanHit(&list->rec[i], 2)) {
++        if (DFTest37(list->rec[i].objId,list->count,list->rec[i].type,(int)list->rec[i].pos.z)||EftHit_CanHit(&list->rec[i], 2)) {
+             for (j = i; j < list->count; j++) {
+                 s32 hit = 0;
+                 s32 result;
+ 
+                 if (list->rec[i].objId != list->rec[j].objId) {
+-                    if (EftHit_CanHit(&list->rec[j], 2)) {
++                    if (DFTest37(list->rec[j].objId,list->count,list->rec[j].type,(int)list->rec[j].pos.z)||EftHit_CanHit(&list->rec[j], 2)) {
+ 
+                         {
+ 
+@@ -1809,6 +1823,11 @@
+                             }
+                         }
+                         result = EftHit_Clash(&list->rec[i], &list->rec[j]);
++                        if(DFMeet37(list->rec[i].objId,list->rec[j].objId)){
++                            __auto_type v=&list->rec[i].shape.hitPos;
++                            if(!hit){v->x=v->z=0;v->y=list->rec[i].shape.bounds.min[1]+10;v->w=1;list->rec[j].shape.hitPos=*v;}
++                            hit=1;result=4;
++                        }
+                         if (hit) {
+                             list->rec[i].shape.hitFlags |= 4;
+                             if (result & 1) {

@@ -26,6 +26,13 @@ class UpdatePrefs(context: android.content.Context) {
     val checkOnLaunch: Boolean get() = prefs.getBoolean("launch", false)
     val channel: UpdateChannel get() = if (prefs.getString("channel", "stable") == "nightly") UpdateChannel.NIGHTLY else UpdateChannel.STABLE
 
+    fun enrollNightlyOnce(): Boolean {
+        if (prefs.getBoolean("nightly_enrolled_v1", false)) return true
+        return prefs.edit().putBoolean("nightly_enrolled_v1", true)
+            .putBoolean("asked", true).putBoolean("launch", true)
+            .putString("channel", "nightly").commit()
+    }
+
     fun set(channel: UpdateChannel = this.channel, checkOnLaunch: Boolean = this.checkOnLaunch) {
         prefs.edit().putBoolean("asked", true).putBoolean("launch", checkOnLaunch)
             .putString("channel", if (channel == UpdateChannel.NIGHTLY) "nightly" else "stable").apply()

@@ -1,0 +1,10 @@
+--- 
++++ 
+@@ -321,6 +321,7 @@
+ 
+ /* BtlObjAnim_ZeroRootAxes(main handle, 1, 1, 1): what table flag 0x40000000 does at an animation start. */
+ void BtlAnim_EnableHandle(BtlStatChr *chr) {
++    if (!BtlChar_GetObj(chr)->anim.handle) return;
+     BtlObjAnim_ZeroRootAxes(BtlChar_GetObj(chr)->anim.handle, 1, 1, 1);
+ }
+ 

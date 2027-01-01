@@ -1,0 +1,131 @@
+--- 859A9CFF/gs_draw.c
++++ apoyo/gs_draw.c
+@@ -2007,6 +2007,7 @@
+    as floats, a slot the original fills with s, t). A flagged vertex means: the triangle that ends here is not
+    drawn (it only joins two real triangles of the strip). */
+ static int pit_stage;
++static int pit_deep_seen;
+ void GsGpu_DrawVu6(int ctx, const float *vertices, uint32_t count, const float *consts) {
+     if (GS_NO_PICTURE) { /* a frame that is only being re-run, or one that is skipped: nothing is drawn */
+         return;
+@@ -6241,13 +6242,14 @@
+ extern int __real_Port_TerrainCharge(void*,int);
+ 
+ void __wrap_Port_TerrainConfigure(int stage,int enabled){
++ if(stage!=pit_stage || !enabled)pit_deep_seen=0;
+  pit_stage=stage;
+  if(stage==8||stage==39)enabled=0;
+  __real_Port_TerrainConfigure(stage,enabled && Port_Setting("match_craters",1));
+ }
+ /* Limit at event creation, before both the collision and drawing snapshots.
+    Enlarging the stage does not enlarge a fighter or the follow camera. */
+-static float pit_limit(TdEvent *e){
++static float pit_limit(TdEvent *e,int impact){
+  int stage=pit_stage,mat=Port_TerrainGetMaterial(stage);
+  if(mat<0)for(int i=0;i<(int)(sizeof(sGcGroundProfiles)/sizeof(*sGcGroundProfiles));i++)
+   if(sGcGroundProfiles[i].stage==stage){mat=sGcGroundProfiles[i].material;break;}
+@@ -6265,6 +6267,16 @@
+    cap=5.f;break;
+   case 4:case 27:cap=4.f;break;
+  }
++ /* The technique already supplies its physical depth. Preserve the
++    envelope on supported terrain, without amplifying weak hits or charge. */
++ if(impact)switch(stage){
++ case 0:case 1:case 2:case 6:case 7:case 9:case 11:case 13:
++ case 14:case 17:case 18:case 19:case 20:case 21:case 22:case 23:case 24:
++ case 25:case 26:case 28:case 29:case 30:case 31:case 32:case 34:
++ case 35:case 36:case 40:case 44:case 46:case 49:
++    cap=fmaxf(cap,fminf(e->kind?60.f:240.f,e->r*(e->kind?.5f:.4f)));
++    break;
++ }
+  e->depth=fminf(e->depth,cap);
+  return cap;
+ }
+@@ -6280,7 +6292,7 @@
+  }
+  if(!e.kind && (pit_stage==35||pit_stage==36||pit_stage==38||pit_stage==48))
+   e.depth=fminf(e.depth,e.r*(pit_stage==48?.16f:.23f));
+- float cap=pit_limit(&e);
++ float cap=pit_limit(&e,1);
+  if(!e.kind){
+   TdState t;
+   if(Port_TerrainSnapshot(&t))for(int i=0;i<t.count;i++){
+@@ -6295,13 +6307,15 @@
+    }
+   }
+  }
+- return visual?__real_Port_TerrainImpactVisual(&e):__real_Port_TerrainImpact(&e);
++ int accepted=visual?__real_Port_TerrainImpactVisual(&e):__real_Port_TerrainImpact(&e);
++ if(accepted && e.depth>8.f)pit_deep_seen=1;
++ return accepted;
+ }
+ int __wrap_Port_TerrainCharge(void*event,int step){
+  if(pit_stage==16)return 0;
+  TdEvent e=*(TdEvent*)event;
+  if(!isfinite(e.depth)||!isfinite(e.r))return 0;
+- pit_limit(&e);
++ pit_limit(&e,0);
+  if(step==1 && e.r==20.f)e.r=0x1.400002p+4f;
+  int result=__real_Port_TerrainCharge(&e,step);
+  if((step==1||step==12) && getenv("BT3_TERRAIN_PROFILE"))
+@@ -6344,3 +6358,60 @@
+  if(pit_stage==8 || pit_stage==39 || !Port_Setting("match_craters",1))return 1;
+  return __real_Port_TerrainHasScar(point);
+ }
++
++/* Eye and target copied to a local buffer, no edits to the chase integrator. */
++void Port_PitEye(uint32_t raw){
++ float *v=(float*)(uintptr_t)raw;
++ TdState t;
++ if(!pit_deep_seen || !Port_TerrainSnapshot(&t))return;
++ float tx=v[3],ty=v[4],tz=v[5],dx=v[0]-tx,dy=v[1]-ty,dz=v[2]-tz;
++ float len=sqrtf(dx*dx+dz*dz),lift=0.f;
++ if(!(len>2.f))return;
++ for(int i=0;i<t.count;i++){
++  const TdScar *c=t.scars+i;
++  if(c->depth<=8.f)continue;
++  float range=c->r+len;
++  float dist2=td_dist2(c,tx,tz);
++  if(dist2>range*range)continue;
++  int inside=dist2<=c->r*c->r;
++  float base=c->ay+c->sx*(tx-c->ax)+c->sz*(tz-c->az);
++  float slope=dy-c->sx*dx-c->sz*dz;
++  float rel=ty-base;
++  if(rel+fmaxf(slope,0.f)<-c->depth*.15f-2.f || rel>c->depth+3.f)continue;
++  int steps=(int)fminf(24.f,6.f+len*10.f/c->r);
++  for(int j=1;j<=steps;j++){
++   float u=(float)j/steps,px=tx+u*dx,pz=tz+u*dz;
++   if(!inside && td_dist2(c,px,pz)>c->r*c->r)continue;
++   float need=rel+(slope-lift)*u+2.f+3.f*u;
++   if(need < -.14f*c->depth)continue;
++   float depth=TD_Depth(c,px,pz);
++   if(depth<0.f)need+=fminf(4.f,-depth)*u;
++   need-=depth;
++   if(need>0.f)lift+=need/u;
++  }
++ }
++ if(lift>0.f){
++  lift=fminf(lift,len*1.5f);
++  v[6]=atan2f(dy-lift,len)-atan2f(dy,len);
++  v[1]-=lift;
++  static unsigned loggedEye;
++  if(loggedEye++<3 && getenv("BT3_TERRAIN_PROFILE"))fprintf(stderr,"bt3: pit-eye stage=%d lift=%.3f\n",pit_stage,lift);
++
++ }
++}
++int Port_PitAnchor(uint32_t raw){
++ float *pt=(float*)(uintptr_t)raw;
++ TdState t;
++ if(!pit_deep_seen || !Port_TerrainSnapshot(&t))return 0;
++ for(int i=0;i<t.count;i++){
++  const TdScar *c=t.scars+i;
++  if(c->depth<=8.f || td_dist2(c,pt[0],pt[2])>=c->r*c->r)continue;
++  float delta=pt[1]-(c->ay+c->sx*(pt[0]-c->ax)+c->sz*(pt[2]-c->az));
++  if(delta>0.f && delta<=c->depth+5.f){
++    static unsigned loggedAnchor;
++    if(loggedAnchor++<3 && getenv("BT3_TERRAIN_PROFILE"))fprintf(stderr,"bt3: pit-anchor stage=%d depth=%.3f delta=%.3f\n",pit_stage,c->depth,delta);
++    return 1;
++  }
++ }
++ return 0;
++}

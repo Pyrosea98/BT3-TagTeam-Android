@@ -1,0 +1,28 @@
+--- 19A09C8C/eft_c.c
++++ lava/eft_c.c
+@@ -1383,7 +1383,14 @@
+ 
+ /* Draws every mesh of the surface file: scrolls and tints the vertices of each triangle, then sends it through
+    the draw routine its flags select. */
++#include "mod_environment_rules.h"
+ void EftSurf_DrawMeshes(void) {
++    extern s32 BtlStage_GetId(void);
++    extern f32 BtlStage_GetRadius(void);
++    f32 lavaY = 0.0f;
++    const int dyingNamek = BtlStage_GetId() == 3;
++    if (dyingNamek) ENV_Liquid(3, 0, 0.0f, BtlStage_GetRadius(), &lavaY);
++
+     EftSurfVtx out[9];
+     EftFVec diff;
+     EftFVec cam;
+@@ -1482,6 +1489,10 @@
+             for (k = 0; k < 3; k++) {
+                 ClipVtx_Set(&out[k], tri->v[k].pos, tri->v[k].st, tri->v[k].color);
+                 out[k].pos[3] = 1.0f;
++                /* Align the animated sheet before clipping. Never move the mesh,
++                   the cascades above the crust or the deeper pools. */
++                if (dyingNamek && mesh->tex == 1 && out[k].pos[1] >= 0.0f && out[k].pos[1] < lavaY)
++                    out[k].pos[1] = lavaY;
+                 out[k].st[2] = 1.0f;
+                 out[k].st[3] = 1.0f;
+                 if (flags & EFT_SURF_WAVE) {

@@ -16,6 +16,8 @@ object MenuBridge {
     const val ACTION_RESUME = 1
     const val ACTION_QUIT = 2
     const val ACTION_PAD_BUTTONS = 3
+    /** ACTION_MOD_PAGE + i: the game's window on Tag Team page i (the names: text("mod_pages"), one a line). */
+    const val ACTION_MOD_PAGE = 100
 
     fun open(open: Boolean): Boolean = runCatching { nativeOpen(open) }.getOrDefault(false)
     fun gen(): Int = runCatching { nativeGen() }.getOrDefault(-1)

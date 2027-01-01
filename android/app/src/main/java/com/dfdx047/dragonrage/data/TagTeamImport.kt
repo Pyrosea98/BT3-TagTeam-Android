@@ -29,7 +29,11 @@ import kotlinx.coroutines.withContext
  * at the end; the old one is kept as gamedata.previous until the player removes it (saves and settings are outside
  * gamedata and are never touched).
  */
-class TagTeamImport(private val paths: GamePaths, private val resolver: ContentResolver) {
+class TagTeamImport(
+    private val paths: GamePaths,
+    private val resolver: ContentResolver,
+    private val assets: android.content.res.AssetManager,
+) {
 
     class Stop(message: String) : Exception(message)
 
@@ -78,7 +82,12 @@ class TagTeamImport(private val paths: GamePaths, private val resolver: ContentR
                 val source = sources.firstOrNull { it.sha == isoSha && it.bytes == size }
                     ?: throw Stop("Unsupported ISO. Use the original Power Scale BETA 8, or the compatible R4 normal / 2x image listed in the manual.")
 
-                val selected = rows.filter { maps.id in it.variants }
+                val retired = assets.open("esencia-import-retired.json").bufferedReader().use {
+                    org.json.JSONObject(it.readText())
+                }
+                val selected = rows.filter { row ->
+                    maps.id in row.variants && !retired.optString(row.path).equals(row.sha, ignoreCase = true)
+                }
                 if (selected.map { it.path.lowercase() }.toSet().size != selected.size) throw Stop("Duplicate content path")
 
                 // The image's four archives are copied whole (DATA/PAK3US1..4.AFS, where the engine reads an entry
@@ -398,9 +407,13 @@ class TagTeamImport(private val paths: GamePaths, private val resolver: ContentR
             val card = File(paths.saves, "card1/BASLUS-21678DBZT3")
             if (File(card, "BASLUS-21678DBZT3").exists()) return false
             card.mkdirs()
-            for (name in listOf("BASLUS-21678DBZT3", "icon.sys", "dbzsm.ico")) {
-                runCatching { context.assets.open("save-seed/$name").use { i -> File(card, name).outputStream().use { i.copyTo(it) } } }
+            val profile = WishProfile(paths.saves, paths.settings)
+            val entries = listOf("icon.sys", "dbzsm.ico", "BASLUS-21678DBZT3").associateWith { name ->
+                context.assets.open("save-seed/$name").use { it.readBytes() }
             }
+            profile.requestUnlock()
+            entries.forEach { (name, bytes) -> WishProfile.replace(File(card, name), bytes) }
+            profile.apply()
             return true
         }
     }

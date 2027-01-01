@@ -1,0 +1,57 @@
+--- 
++++ 
+@@ -3705,7 +3705,7 @@
+ #include "imgui_internal.h"
+ #include <cstdio>
+ #include <cstdlib>
+-extern "C" int DragonLight();
++extern "C" int DFMobileLight();
+ extern "C" int SunTime();
+ static void rays701(int t){
+  if(t<=0)return;
+@@ -3988,7 +3988,8 @@
+  }
+ }
+ 
+-extern "C" int DFPlanetFrame();
++extern "C" int DFMobilePlanet();
++extern "C" void DFMobileRegister(ImTextureData*);
+ extern "C" int GoldTime702();
+ extern "C" int GoldPoint702(int);
+ static void gold702(){
+@@ -4016,7 +4017,7 @@
+ 
+ 
+ extern "C" void DFRender25(){gold702();
+- int sample=DFPlanetFrame();int world=sample?world702(Battle_GetStage()):0;if(world<0)sample=0;
++ int sample=DFMobilePlanet();int world=sample?world702(Battle_GetStage()):0;if(world<0)sample=0;
+  const char *file="assets/dramatic";
+  static ImTextureData *tex=nullptr;
+  static int loaded=0;
+@@ -4032,7 +4033,7 @@
+     size_t size=4096u*2304*4;
+     if(std::fread(data->Pixels,1,size,fp)==size){
+      globe702(data->Pixels,world,branch);
+-     std::fprintf(stderr,"702 orbit stage %d world %d branch %d\n",Battle_GetStage(),world,branch);tex=data;loaded=branch;ImGui::RegisterUserTexture(tex);
++     std::fprintf(stderr,"702 orbit stage %d world %d branch %d\n",Battle_GetStage(),world,branch);tex=data;loaded=branch;DFMobileRegister(tex);
+      std::fprintf(stderr,"DF native orbital footage loaded %d\n",branch);
+     }else IM_DELETE(data);
+     std::fclose(fp);
+@@ -4050,7 +4051,7 @@
+     ImGui::UnregisterUserTexture(tex);IM_DELETE(tex);tex=nullptr;loaded=0;
+   }else if(!tex->WantDestroyNextFrame)tex->WantDestroyNextFrame=true;
+  }
+- summon701(DragonLight());gold(DragonLight());int after=DragonLight();
++ summon701(DFMobileLight());gold(DFMobileLight());int after=DFMobileLight();
+  int victory=SunTime();if(after<199&&!victory)residue701(after,0);
+  if(after>=100&&after<138){
+   auto d=ImGui::GetForegroundDrawList();ImVec2 size=ImGui::GetIO().DisplaySize;
+@@ -4074,7 +4075,7 @@
+ extern "C" int DFCineActive(){
+  static int tail=0;
+  int live=Port_Fx_Live();
+- if(GoldTime702()>0||DFPlanetFrame()>0||DragonLight()>0||SunTime()>0)tail=6;
++ if(GoldTime702()>0||DFMobilePlanet()>0||DFMobileLight()>0||SunTime()>0)tail=6;
+  if(tail){--tail;return 1;}
+  return live;
+ }

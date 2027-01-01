@@ -442,4 +442,9 @@
     <string name="err_iso_packed">Este archivo es un %1$s comprimido, no la imagen del disco. Extráelo primero (con ZArchiver, por ejemplo) y elige el .iso que hay dentro. Las imágenes CHD y CSO hay que convertirlas de nuevo a .iso (chdman / maxcso en un PC).</string>
     <string name="err_iso_web_page">Este archivo es una página web, no el juego: el enlace de descarga guardó la página en lugar del archivo. Descarga la ISO de nuevo y elige el .iso.</string>
     <string name="err_iso_too_small">Este archivo es demasiado pequeño para ser el juego (%1$s; la ISO pesa unos 3 GB). Puede ser una descarga incompleta o un acceso directo.</string>
+    <string name="esencia_imported_maps_double">Mapas importados 2×</string>
+    <string name="esencia_imported_maps_normal">Mapas importados 1×</string>
+    <string name="esencia_import_again">Volver a importar los datos</string>
+    <string name="esencia_preparing">Preparando la actualización del juego…</string>
+    <string name="esencia_prepare_failed">No se pudo preparar la actualización de datos del juego.</string>
 </resources>

@@ -1,0 +1,11 @@
+--- 
++++ 
+@@ -1659,7 +1659,7 @@
+ 
+ 
+     {extern int Port_StoryPiercingCamera(void*,void*);static View impact;Vec4 eye,rot;
+-     if(gDemoCam&&Port_StoryPiercingCamera(&eye,&rot)){impact=gDemoCam->view;View_SetTransform(&impact.world2view,&impact.world2view2,&eye,&rot);View_UpdateMatrices(&impact,&eye);gDemoCam->view=impact;View_Apply(&gDemoCam->view,scissor);gBtlCamView=&gDemoCam->view;return;}}
++     extern int DFView(Vec4*,Vec4*);if(gDemoCam&&(DFView(&eye,&rot)||Port_StoryPiercingCamera(&eye,&rot))){impact=gDemoCam->view;View_SetTransform(&impact.world2view,&impact.world2view2,&eye,&rot);View_UpdateMatrices(&impact,&eye);gDemoCam->view=impact;View_Apply(&gDemoCam->view,scissor);gBtlCamView=&gDemoCam->view;return;}}
+ 
+ 
+ 

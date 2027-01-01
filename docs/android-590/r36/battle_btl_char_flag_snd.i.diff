@@ -1,0 +1,73 @@
+--- 
++++ 
+@@ -1051,4 +1051,5 @@
+ 
+ void BtlCharSnd_Request(Vec4 *pos, s32 owner, s32 kind, f32 near, f32 far, s32 id) {
++ extern int DFGoneSound(int,int,int); if(DFGoneSound(owner,kind,id))return;
+     BtlFlagSndReqList *list = &gBtlChars->snd;
+     BtlFlagSndReq *req;
+@@ -1231,5 +1232,19 @@
+         case 4:
+             BtlCharSnd_CalcVolPan(&req->pos, &vol, &pan, req->p.near, req->p.far);
+-            StreamSe_Play(owner, req->p.id, vol, pan);
++ { extern int DF702Audible(int);
++ if((req->p.kind==2||req->p.kind==3||req->p.kind==5||req->p.kind==6)&&vol<78&&DF702Audible(owner)){
++  extern void Port_Dbg3(const char*,int,int,int,int);
++  Port_Dbg3("DF702 voice owner id vol floor",owner,req->p.id,vol,78);
++  vol=78;pan/=2;
++ }}
++
++            extern int liveDFaudio(void);
++   if(liveDFaudio()){
++    extern void Port_Dbg3(const char*,int,int,int,int);
++    Port_Dbg3("DF stream before",owner,req->p.id,vol,pan);
++    if(req->p.id==0x8d30||req->p.id==0x8d31){vol=82;pan=0;}
++    else if(vol<68){vol=68;pan/=2;}
++   }
++   extern void trackBeam6127(int,int);trackBeam6127(owner,req->p.id);StreamSe_Play(owner, req->p.id, vol, pan);
+             break;
+         case 5:
+@@ -1237,4 +1252,10 @@
+             BtlCharSnd_CalcVolPan(&req->pos, &vol, &pan, req->p.near, req->p.far);
+ 
++ { extern int DF702Audible(int);
++ if((req->p.kind==2||req->p.kind==3||req->p.kind==5||req->p.kind==6)&&vol<78&&DF702Audible(owner)){
++  extern void Port_Dbg3(const char*,int,int,int,int);
++  Port_Dbg3("DF702 voice owner id vol floor",owner,req->p.id,vol,78);
++  vol=78;pan/=2;
++ }}
+             chara = Port_StreamVoiceForActor(owner, chara);
+ 
+@@ -1243,4 +1264,10 @@
+         case 7:
+             BtlCharSnd_CalcVolPan(&req->pos, &vol, &pan, req->p.near, req->p.far);
++ { extern int DF702Audible(int);
++ if((req->p.kind==2||req->p.kind==3||req->p.kind==5||req->p.kind==6)&&vol<78&&DF702Audible(owner)){
++  extern void Port_Dbg3(const char*,int,int,int,int);
++  Port_Dbg3("DF702 voice owner id vol floor",owner,req->p.id,vol,78);
++  vol=78;pan/=2;
++ }}
+             Voice_Play(owner, req->p.id, vol, pan);
+             break;
+@@ -1249,4 +1276,10 @@
+                 if (!BtlCharSnd_IsLoopPlaying(owner, req->p.kind, req->p.id)) {
+                     BtlCharSnd_CalcVolPan(&req->pos, &vol, &pan, req->p.near, req->p.far);
++ { extern int DF702Audible(int);
++ if((req->p.kind==2||req->p.kind==3||req->p.kind==5||req->p.kind==6)&&vol<78&&DF702Audible(owner)){
++  extern void Port_Dbg3(const char*,int,int,int,int);
++  Port_Dbg3("DF702 voice owner id vol floor",owner,req->p.id,vol,78);
++  vol=78;pan/=2;
++ }}
+                     handle = Snd_PlaySeEx(gBtlSndBankMask[req->p.kind], req->p.id, vol, pan, 0);
+                     BtlCharSnd_StoreHandle(BtlCharSnd_GetLoopSet(chr), handle, owner, req->p.kind, req->p.id, 0);
+@@ -1254,4 +1287,10 @@
+             } else {
+                 BtlCharSnd_CalcVolPan(&req->pos, &vol, &pan, req->p.near, req->p.far);
++ { extern int DF702Audible(int);
++ if((req->p.kind==2||req->p.kind==3||req->p.kind==5||req->p.kind==6)&&vol<78&&DF702Audible(owner)){
++  extern void Port_Dbg3(const char*,int,int,int,int);
++  Port_Dbg3("DF702 voice owner id vol floor",owner,req->p.id,vol,78);
++  vol=78;pan/=2;
++ }}
+                 handle = Snd_PlaySeEx(gBtlSndBankMask[req->p.kind], req->p.id, vol, pan, 0);
+                 BtlCharSnd_StoreHandle(BtlCharSnd_GetSet(chr), handle, owner, req->p.kind, req->p.id, 1);

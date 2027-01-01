@@ -49,6 +49,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".portacumulada"
+            versionNameSuffix = "-privada09"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -91,5 +95,4 @@ dependencies {
     implementation(libs.androidx.material3)
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.commons.compress) // texture packs and mods: zips java.util.zip cannot read (data/FileUtils.kt)
-    debugImplementation(libs.androidx.ui.tooling)
 }

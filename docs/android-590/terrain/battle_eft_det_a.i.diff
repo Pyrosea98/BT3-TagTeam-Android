@@ -1,0 +1,29 @@
+--- 859A9CFF/battle_eft_det_a.i
++++ apoyo/battle_eft_det_a.i
+@@ -3974,7 +3974,16 @@
+   if(length>=10)for(i=0;i<=steps;i++){float t=(float)i/(float)steps,x=c->start.x+dx*t,y=c->start.y+dy*t,z=c->start.z+dz*t;int ok=length*t>td_min(30,length*0xccccccp-26f)&&td_probe_event(r->shape.zone,x,y,z,&tmp)&&tmp.y-y>=-2&&tmp.y-y<0xc00000p-23f*radius;
+    if(ok){if(!run){begin=i;runStart=tmp;}run++;if(run>best){best=run;first=begin;last=i;ga=runStart;gb=tmp;}}else run=0;
+   }
+-  if(best>=2&&last>first){beamEndY=gb.y;float t=(float)first/(float)steps,u=(float)last/(float)steps;e.kind=1;e.ax=c->start.x+dx*t;e.az=c->start.z+dz*t;e.bx=c->start.x+dx*u;e.bz=c->start.z+dz*u;{float lx=e.bx-e.ax,lz=e.bz-e.az,ll=Port_sqrtf(lx*lx+lz*lz);if(ll>1500){e.bx=e.ax+lx*1500/ll;e.bz=e.az+lz*1500/ll;beamEndY=ga.y+(beamEndY-ga.y)*1500/ll;}}g=ga;e.ay=g.y;e.r=radius;e.depth=td_min(60,radius*0x800000p-24f);}
++  if(length>=0.f && length<10.f && !stageHit && c->radius>0.f &&
++     td_probe_event(r->shape.zone,c->end.x,c->end.y,c->end.z,&g) &&
++     g.y>=c->end.y-2.f && g.y-c->end.y<c->radius && g.y-c->end.y<radius){
++   float h=td_max(0.f,g.y-c->end.y);
++   e.ax=c->start.x;e.az=c->start.z;e.bx=c->end.x;e.bz=c->end.z;
++   e.ay=beamEndY=g.y;e.kind=1;
++   e.r=Port_sqrtf(radius*radius-h*h);
++   e.depth=td_min(60.f,(radius-h)*.5f);
++   if(e.r<3.f || e.depth<.1f)return;
++  }else if(best>=2&&last>first){beamEndY=gb.y;float t=(float)first/(float)steps,u=(float)last/(float)steps;e.kind=1;e.ax=c->start.x+dx*t;e.az=c->start.z+dz*t;e.bx=c->start.x+dx*u;e.bz=c->start.z+dz*u;{float lx=e.bx-e.ax,lz=e.bz-e.az,ll=Port_sqrtf(lx*lx+lz*lz);if(ll>1500){e.bx=e.ax+lx*1500/ll;e.bz=e.az+lz*1500/ll;beamEndY=ga.y+(beamEndY-ga.y)*1500/ll;}}g=ga;e.ay=g.y;e.r=radius;e.depth=td_min(60,radius*0x800000p-24f);}
+   else {if(!stageHit||!td_contact_ground(r,p,1,&g)||g.y-p->y>base*scale*powerScale)return;e.ax=e.bx=p->x;e.az=e.bz=p->z;e.ay=g.y;e.r=td_clamp(base*scale*powerScale,10,600);e.depth=e.r*0x999999p-25f;}
+  }else if(r->shape.type==0){EftDetSphere*sphere=r->shape.a;float physical=sphere->radius,shapeScale=r->shape.scale,radius,clearance;
+   if(!__builtin_isfinite(physical)||physical<0)physical=0;if(!__builtin_isfinite(shapeScale)||shapeScale<=0)shapeScale=1;
+@@ -3982,7 +3991,7 @@
+   if(!td_contact_ground(r,p,stageHit,&g))return;clearance=td_max(0,g.y-p->y);if(clearance>=radius)return;
+   e.ax=e.bx=p->x;e.az=e.bz=p->z;e.ay=g.y;e.r=Port_sqrtf(radius*radius-clearance*clearance);e.depth=td_min(240,(radius-clearance)*(fx==6||fx==12?0xccccccp-25f:0x999999p-25f));if(e.r<3||e.depth<0xccccccp-27f)return;
+  }else return;
+- e.sx=-g.nrm.x/g.nrm.y;e.sz=-g.nrm.z/g.nrm.y;if(e.kind==1){float lx=e.bx-e.ax,lz=e.bz-e.az,ll=Port_sqrtf(lx*lx+lz*lz),m=ll>1?(beamEndY-g.y)/ll:0;if(ll<=1||Port_fabsf(m)>0x800000p-24f)return;e.sx=lx/ll*m;e.sz=lz/ll*m;}
++ e.sx=-g.nrm.x/g.nrm.y;e.sz=-g.nrm.z/g.nrm.y;if(e.kind==1){float lx=e.bx-e.ax,lz=e.bz-e.az,ll=Port_sqrtf(lx*lx+lz*lz),m=ll>1?(beamEndY-g.y)/ll:0;if(Port_fabsf(m)>0x800000p-24f)return;if(ll>1.f){e.sx=lx/ll*m;e.sz=lz/ll*m;}}
+  Port_TerrainImpactVisual(&e);
+ }
+ 

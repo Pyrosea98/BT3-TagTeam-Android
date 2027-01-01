@@ -1,0 +1,94 @@
+--- ARM/mod_assists_native.inc
++++ MN/mod_assists_native.inc
+@@ -67,6 +67,73 @@
+ extern int Port_AssistSafePoint(int,float*),Port_AssistCommitPosition(int,const float*,float),Port_CamTarget(int);
+ extern int Port_AssistPathBlocked(const float*,const float*);
+ extern float BtlCharApi_GetRadius(int);
++/* Inspired by Nigh061tmare R193 combo_moves.h. Only placement in a native
++   ultimate assist. Do not enqueue a move, change the caster, pay or award here. */
++static int mn_role(int id){
++ switch(id){
++ case 0:case 1:case 2:case 3:case 4:case 5:case 6:case 20:
++ case 408:case 397:case 330:case 418:case 419:case 420:case 421:case 332:
++ case 344:case 363:case 364:case 422:case 377:case 401:return 1;
++ case 13:case 14:case 15:case 16:case 17:case 18:case 19:case 21:return 2;
++ case 46:case 47:return 3;
++ case 12:case 29:case 31:case 32:case 33:case 34:case 35:case 36:
++ case 423:case 346:case 424:case 348:case 349:case 366:case 425:return 4;
++ case 39:case 40:case 41:case 42:case 43:
++ case 445:case 446:case 549:case 556:case 550:return 5;
++ case 86:case 87:case 88:case 89:case 90:return id-80;
++ default:return 0;
++ }
++}
++/* mask includes the leader. Reject duplicate roles and unrelated helpers.
++   The two sons must never share an offset when their father leads. */
++static int mn_layout(unsigned mask,int lead,int role,float gap,float *depth,float *side){
++ if(!role||!lead||role==lead||!(mask&(1u<<lead))||!(mask&(1u<<role)))return 0;
++ if(mask==14){
++  int left=lead==1?2:1;
++  *depth=role==3?2:0;
++  *side=(role==left?-1:1)*(gap>8?gap:8);
++  return 1;
++ }
++ if(mask==6){
++  *depth=1;*side=(role==1?1:-1)*(gap>5?gap:5);
++  return 2;
++ }
++ if(mask==48){
++  *depth=0;*side=(role==4?1:-1)*(gap>7?gap:7);
++  return 3;
++ }
++ if(!(mask&~1984u)){
++  /* Two wings on each side of the captain. Keep the whole squad on the
++     caster side of the arena, including when another member takes point. */
++  int rank=0,count=0;
++  for(int r=6;r<=10;r++)if(r!=lead&&(mask&(1u<<r))){count++;if(r<role)rank++;}
++  if(count<2)return 0;
++  float step=gap>8?gap:8;
++  *depth=rank<2?step:2*step;
++  *side=(rank&1?-1:1)*(rank<2?step:2*step);
++  return 4;
++ }
++ return 0;
++}
++#ifndef MN_LAYOUT_ONLY
++static int mn_place(int who,int target,float gap,float *depth,float *side){
++ int n=BtlChar_GetCount(),role=0,lead=0;
++ unsigned mask=0;
++ for(int j=0;j<n&&j<16;j++){
++  NativeAssist *s=&sAssist[j];
++  if(j!=target&&(!s->state||s->target!=target+1||s->kind!=3))continue;
++  if(!as_alive(j)||Port_Team(j)!=Port_Team(target))return 0;
++  void *m=BtlMember_GetActive(BtlChar_Get(j));
++  int id=as_read(m,0),co=as_read(m,4),r=mn_role(id);
++  if(!r||(mask&(1u<<r))||((id==13||id==39||id==17||id==18||id==19)&&co==4))return 0;
++  mask|=1u<<r;
++  if(j==who)role=r;
++  if(j==target)lead=r;
++ }
++ return mn_layout(mask,lead,role,gap,depth,side);
++}
++#endif
++
+ static int as_place(int who){
+  NativeAssist*s=&sAssist[who];int target=s->target-1,enemy,j,row=s->slot/2;float*leader,*opp,point[4],dx,dz,len,ux,uz,behind,side,progress,ease,ownRadius,casterRadius;
+  if(!s->forming&&!(s->kind==2&&s->state))return 1;if(target<0||target>=BtlChar_GetCount())return 0;
+@@ -89,6 +156,7 @@
+  }
+  else {behind=4+row*6;side=7+row*7;if(behind<ownRadius+casterRadius+2)behind=ownRadius+casterRadius+2;if(side<ownRadius+2)side=ownRadius+2;}
+  if(s->slot&1)side=-side;
++ if(s->kind==3&&s->forming)mn_place(who,target,ownRadius+casterRadius+2,&behind,&side);
+  point[0]=leader[0]-ux*behind+uz*side;point[1]=leader[1];point[2]=leader[2]-uz*behind-ux*side;point[3]=1;
+  if(!Port_AssistSafePoint(who,point))return 0;
+  /* Teleport to the validated formation point if a platform/wall blocks travel. */
+@@ -138,6 +206,9 @@
+    if(a!=want){BtlAct_Request(c,want);if(++s->age>6||!((a>=11&&a<=26)||a==67))as_release(i);continue;}
+    if(!as_canpay(i,k)){as_release(i);continue;}
+    *(int*)((unsigned char*)m+(k==3?0x54:0x4c))-=as_cost(i,k);s->paid=1;s->state=2;as_credit_for(t,k,i);
++   if(k==3&&s->forming){float d=0,z=0;int move=mn_place(i,t,0,&d,&z);
++    if(move)fprintf(stderr,"bt3: mn-team %d helper%d caster%d\n",move,i,t);
++   }
+    fprintf(stderr,"bt3: assist confirmed: helper%d caster%d kind%d cost%d %s\n",i,t,k,as_cost(i,k),k==3?"stocks":"Ki");
+   }else if(a!=want||(s->forming&&!as_place(i))){as_release(i);continue;}
+   /* Wait stance has no Ki regeneration and cannot fire a technique. Hold only

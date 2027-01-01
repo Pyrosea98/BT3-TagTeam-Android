@@ -1,0 +1,55 @@
+--- 859A9CFF/btl_char_cam_modes.c
++++ apoyo/btl_char_cam_modes.c
+@@ -156,7 +156,8 @@
+     scale = BtlCharApi_GetHeight(chr->objId);
+     Vec4_Copy(&pos, &BtlChar_GetPos(chr)->pos);
+     floorY = BtlStage_GetBottom() + scale * 0.5f;
+-    if (floorY < pos.y) {
++    extern int Port_PitAnchor(void*);
++    if (floorY < pos.y && !Port_PitAnchor(&pos)) {
+         pos.y = floorY;
+     }
+     BtlOpp_GetTargetPos(chr, &opp);
+@@ -550,6 +551,26 @@
+         if(reset)smooth=0;
+     }
+ #endif
++    /* On the low side of a deep impact, make room for both fighters.
++       Feed the offset to normal smoothing and the native collision test. */
++    if(turn){
++        extern int Port_PitAnchor(void*);
++        Vec4 feet=BtlChar_GetPos(chr)->pos;
++        if(Port_PitAnchor(&feet)){
++            Vec4 opponent;
++            BtlOpp_GetTargetPos(chr,&opponent);
++            float height=BtlCharApi_GetHeight(chr->objId);
++            float gap=feet.y-opponent.y;
++            if(height>0.f && gap>height*.5f){
++                float k=(gap/height-.5f)*.32f;
++                if(k>.68f)k=.68f;
++                Vec4 trial=eye;
++                trial.x+=(eye.x-target.x)*k;
++                trial.z+=(eye.z-target.z)*k;
++                if(BtlUtil_LengthXZ(&trial)<limit)eye=trial;
++            }
++        }
++    }
+     rate = ChrCam_GetRate(chr, &eye, &target);
+     if (smooth) {
+         Vec4_Lerp(&cam->eye, &eye, &cam->eye, rate);
+@@ -561,7 +582,14 @@
+     if (keepBehind) {
+         ChrCam_KeepBehindHead(chr, &cam->eye, &rot);
+     }
+-    cam->hit = BtlCam_TraceStage(&cam->pos, &cam->eye, &cam->target, &cam->hitFrac, &cam->hitObj);
++    Vec4 safeEye=cam->eye;
++    if(keepBehind || fixedFollow){
++        extern void Port_PitEye(void*);
++        float view[7]={safeEye.x,safeEye.y,safeEye.z,target.x,target.y,target.z,0.f};
++        Port_PitEye(view);
++        safeEye.y=view[1];rot.x+=view[6]*(turn?.53f:1.f);
++    }
++    cam->hit = BtlCam_TraceStage(&cam->pos, &safeEye, &cam->target, &cam->hitFrac, &cam->hitObj);
+     if (cam->hit && turn) {
+         ChrCam_TurnToOpponent(chr, &rot);
+     }

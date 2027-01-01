@@ -1,0 +1,65 @@
+--- CB0F7215/gs_draw.c
++++ ki-arm/gs_draw.c
+@@ -6327,29 +6327,7 @@
+ int __wrap_Port_TerrainImpact(void*event){return bounded_impact(event,0);}
+ int __wrap_Port_TerrainImpactVisual(void*event){return bounded_impact(event,1);}
+ 
+-/* battle_btl_char_fx and battle_eft_a use soft-float: height=w4, stage=w5, power=x6. */
+-extern void __real_Port_GroundChargeTouch(int,uint32_t,uint32_t,int,uint32_t,int,long long);
+-extern uint32_t BtlChar_Get(int);
+-extern uint32_t BtlMember_GetActive(uint32_t);
+-void __wrap_Port_GroundChargeTouch(int i,uint32_t p,uint32_t n,int on,uint32_t h,int stage,long long power){
+- if(on && power==0 && (unsigned)i<10){
+-  uint32_t chr=BtlChar_Get(i);
+-  void* member=chr?(void*)(uintptr_t)BtlMember_GetActive(chr):NULL;
+-  if(member){
+-   int id;memcpy(&id,member,sizeof(id));
+-   /* Audited FX14 roster, Jiren / Jiren full power. Only missing labels.
+-      Do not feed this back to damage, AI, atmosphere or the global power API. */
+-   if(id==427)power=45000000000000000LL;
+-   if(id==378)power=90000000000000000LL;
+-  }
+- }
+- if(on && (unsigned)i<10){
+-  static unsigned seen[10];
+-  if(seen[i]++<2 && getenv("BT3_TERRAIN_PROFILE"))
+-   fprintf(stderr,"bt3: soil-power actor=%d power=%lld stage=%d enabled=%d\n",i,power,stage,Port_Setting("match_craters",1));
+- }
+- __real_Port_GroundChargeTouch(i,p,n,on,h,stage,power);
+-}
++
+ 
+ /* This query gates only the old flat stamp in Port_GroundChargeDraw.
+  * A disabled crater must not be replaced by a flat imitation. */
+@@ -6415,3 +6393,31 @@
+  }
+  return 0;
+ }
++
++/* Resolve only the six visual charge sites. The engine object identifies the
++   loaded model, which may belong to a different entry. Use the same active
++   member as BtlCharApi_GetCostume, including after a swap or transformation. */
++extern int BtlCharApi_GetChara(int);
++extern uint32_t BtlChar_FindByObjId(int);
++extern uint32_t BtlMember_GetActive(uint32_t);
++extern long long Port_CharaPowerValue(int,int);
++int Port_KiVisualChara(int obj){
++ uint32_t chr=BtlChar_FindByObjId(obj);
++ uint32_t member=chr?BtlMember_GetActive(chr):0;
++ int id;
++ if(!member)return BtlCharApi_GetChara(obj);
++ memcpy(&id,(void*)(uintptr_t)member,sizeof(id));
++ if(id<0)return BtlCharApi_GetChara(obj);
++ static int audit=-1;
++ if(audit<0){const char *v=getenv("BT3_KI_AUDIT");audit=v?atoi(v):0;}
++ if(audit && (unsigned)obj<12){
++  static int seen[12],last[12],cost[12];
++  int suit;memcpy(&suit,(void*)(uintptr_t)(member+4),4);
++  if(!seen[obj]||last[obj]!=id||cost[obj]!=suit){
++   int model=BtlCharApi_GetChara(obj);
++   fprintf(stderr,"ki-id obj=%d id=%d suit=%d model=%d before=%lld now=%lld\n",obj,id,suit,model,Port_CharaPowerValue(model,suit),Port_CharaPowerValue(id,suit));
++   seen[obj]=1;last[obj]=id;cost[obj]=suit;
++  }
++ }
++ return id;
++}

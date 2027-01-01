@@ -11,6 +11,9 @@ object TouchBridge {
     @JvmStatic external fun nativeMenuOpen(): Boolean
 
     /** Player-side team size in battle; 0 = no active battle, -1 = active state could not be read reliably. */
+    @JvmStatic external fun nativeSelectorActive(): Boolean
+    @JvmStatic external fun nativeWishHit(x: Float, y: Float): Boolean
+    fun wishHit(x: Float, y: Float): Boolean = runCatching { nativeWishHit(x, y) }.getOrDefault(false)
     @JvmStatic external fun nativePlayerTeamSize(): Int
 
     private var loggedTeamQueryFailure = false

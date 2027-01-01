@@ -1,0 +1,60 @@
+--- 
++++ 
+@@ -2106,9 +2106,34 @@
+ /* Wide positive combat amounts. Round at the original formula boundaries.
+    Split multiply/divide so a representable quotient never wraps. */
+ typedef long long D64;
++/* No crossing from guest soft-float registers to a hard-float runtime for i64 casts.
++   Positive combat quantities clamp at INT64_MAX. Round binary32 to nearest, even. */
+ static D64 DReal(double x){
+-    return !(x>0)?0:x>=0x1p63?9223372036854775807LL:(D64)x;
+-}
++    union {double f;unsigned long long u;} a;
++    a.f=x;
++    int e=(int)((a.u>>52)&2047)-1023;
++    if ((a.u>>63)||e<0||(e==1024&&(a.u&0xfffffffffffffULL))) return 0;
++    if(e>=63)return 9223372036854775807LL;
++    unsigned long long v=(a.u&0xfffffffffffffULL)|0x10000000000000ULL;
++    return e<=52?(D64)(v>>(52-e)):(D64)(v<<(e-52));
++}
++static float DFloat(D64 v){
++    if(v<=2147483647LL)return (float)(int)v;
++    union{unsigned u;float f;}a;
++    unsigned long long x=(unsigned long long)v;
++    int e=31;
++    while(e<62&&(x>>(e+1)))++e;
++    unsigned shift=e-23;
++    unsigned sig=(unsigned)(x>>shift);
++    unsigned long long rem=x&((1ULL<<shift)-1),half=1ULL<<(shift-1);
++    if(rem>half||(rem==half&&(sig&1)))++sig;
++    a.u=((unsigned)(e+126)<<23)+sig;
++    return a.f;
++}
++static double DDouble(D64 v){
++    return (double)(int)(v>>32)*4294967296.0+(double)(unsigned)v;
++}
++
+ static int DNative(D64 v){return v>2147483647LL?2147483647:v<0?0:(int)v;}
+ static D64 DAdd(D64 a,D64 b){
+     return b>0 && a>9223372036854775807LL-b?9223372036854775807LL:a+b;
+@@ -2120,9 +2145,9 @@
+     return DAdd(q*m,(v%n)*m/n);
+ }
+ static D64 DScale(D64 v,float k){
+-    float old=(float)v*k;
++    float old=DFloat(v)*k;
+     if(v<=2147483647 && old<0x1p31f)return DReal(old);
+-    return DReal((double)v*(double)k);
++    return DReal(DDouble(v)*(double)k);
+ }
+ static D64 DRound(D64 v){return v<10 || !(v%10)?v:DAdd(v,10-v%10);}
+ D64 ScaleCombat64(void *fighter,int value){BtlTechBChr*c=(BtlTechBChr*)fighter;BtlTechBMember*m;if(!c||!Port_CombatLocal()||Port_StoryActive()||Port_BattleScaleMode()!=3)return value;m=BtlMember_GetActive(c);if(m&&value>0){float f=md_scale_factor(m->chara,m->costume);
+@@ -3376,7 +3401,7 @@
+     if ((flags & 0x8000) && BtlChar_TestFlag(chr, 0x98)) {
+         damage = DRound(DAdd(damage,DRatio(damage,3,10)));
+     }
+-    damage = DReal((double)((float)damage + (float)damage * (chr->techCharge * (BtlSuper_GetChargeScale(chr, slot) - 0x800000p-23f))));
++    damage = DReal((double)(DFloat(damage) + DFloat(damage) * (chr->techCharge * (BtlSuper_GetChargeScale(chr, slot) - 0x800000p-23f))));
+     if (flags & 0x10) {
+         if (BtlOpp_HasAbility(chr, 0x37)) {
+             damage = 1;

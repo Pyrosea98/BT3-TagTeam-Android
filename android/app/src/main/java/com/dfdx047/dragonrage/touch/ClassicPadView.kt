@@ -15,6 +15,7 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import com.dfdx047.dragonrage.R
+import com.dfdx047.dragonrage.engine.TouchBridge
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -288,6 +289,8 @@ class ClassicPadView(context: Context, initial: TouchConfig, editing: Boolean = 
             return true
         }
         if (editing) return editTouch(ev)
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN && width > 0 && height > 0 && find(ev.x, ev.y) == null &&
+            TouchBridge.wishHit(ev.x / width, ev.y / height)) return false
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 val i = ev.actionIndex

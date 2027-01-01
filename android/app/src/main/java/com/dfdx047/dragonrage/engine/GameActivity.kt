@@ -48,6 +48,7 @@ open class GameActivity : SDLActivity() {
     private var pad: TouchSurface? = null
     private val handler = Handler(Looper.getMainLooper())
     private var menu: GameMenu? = null
+    @Volatile private var closing = false
     private var comboHeld = 0 // START (1) and SELECT (2) held on a controller
 
     /** Which game this screen runs (the menu's look and pages). */
@@ -65,6 +66,10 @@ open class GameActivity : SDLActivity() {
         // the renderer for this start (Vulkan, or OpenGL ES for Mali when automatic): written before the engine reads it
         runCatching {
             val es = EngineSettings(paths.settings)
+            if (paths.game == com.dfdx047.dragonrage.data.Game.BT3) {
+                if (es.get("blood_effects", -1) < 0) es.set("blood_effects", 1)
+                if (es.get("ground_charge_fx", -1) < 0) es.set("ground_charge_fx", 2)
+            }
             Renderer.apply(es, paths)
             // the game's language, English or Spanish as on PC: the player's choice in the app's Settings, else the
             // system's. The mod's menus and features read mod_language (as on PC), the in-game menu dr_lang.
@@ -90,6 +95,74 @@ open class GameActivity : SDLActivity() {
                 android.util.Log.i("bt3", "sustained performance mode: ${pm.isSustainedPerformanceModeSupported}")
             }
         }
+    }
+
+    override fun main() {
+        if (paths.game == com.dfdx047.dragonrage.data.Game.BT3) {
+            val scale = runCatching {
+                val receipt = File(paths.gameData, "import-receipt.json").readText()
+                org.json.JSONObject(receipt).optString("map_size")
+            }.getOrNull()
+            val imported = when (scale) {
+                "1x", "2x", "4x" -> scale
+                else -> "base"
+            }
+            android.system.Os.setenv("BT3_IMPORTED_MAP_SCALE", imported, true)
+        }
+        if (!closing && paths.game == com.dfdx047.dragonrage.data.Game.BT3 &&
+            paths.installedMarker.isFile && (needsEsenciaIncrement() || NightData.needed(paths))
+        ) {
+            var progress: TextView? = null
+            runOnUiThread {
+                if (!closing) {
+                    progress = TextView(this).apply {
+                        text = getString(R.string.esencia_preparing) + if (java.util.Locale.getDefault().language == "es")
+                            "\nPreparando el plantel y los mapas. Deja el juego abierto.\nLa primera vez se necesitan hasta 7 GB libres."
+                            else "\nPreparing fighters and maps. Keep the game open.\nThe first run needs up to 7 GB free."
+                        gravity = android.view.Gravity.CENTER
+                        setTextColor(android.graphics.Color.WHITE)
+                        setBackgroundColor(0xff171728.toInt())
+                        textSize = 21f
+                    }
+                    addContentView(progress, ViewGroup.LayoutParams(-1, -1))
+                }
+            }
+            val updated = runCatching {
+                installEsenciaIncrement()
+                installTitankillerRenders()
+                NightData.install(assets,paths) { closing }
+            }
+            runOnUiThread { (progress?.parent as? ViewGroup)?.removeView(progress) }
+            if (updated.isFailure) {
+                if (!closing) {
+                    android.util.Log.e("bt3", "Esencia data update deferred", updated.exceptionOrNull())
+                    runOnUiThread {
+                        android.widget.Toast.makeText(applicationContext, R.string.esencia_prepare_failed,
+                            android.widget.Toast.LENGTH_LONG).show()
+                        quitToApp()
+                    }
+                }
+                return
+            }
+        }
+        if (!closing && paths.game == com.dfdx047.dragonrage.data.Game.BT3) {
+            val result = runCatching { installTitankillerRenders(); wishProfile().apply() }
+            if (result.isFailure) {
+                android.util.Log.e("bt3", "Wish rewards migration deferred", result.exceptionOrNull())
+                runOnUiThread {
+                    android.widget.Toast.makeText(this, "Could not update the save. Please reopen the game.",
+                        android.widget.Toast.LENGTH_LONG).show()
+                    quitToApp()
+                }
+                return
+            }
+        }
+        if (!closing) super.main()
+    }
+
+    override fun onDestroy() {
+        closing = true
+        super.onDestroy()
     }
 
     /**
@@ -152,6 +225,12 @@ open class GameActivity : SDLActivity() {
             }
 
             override fun quit() = quitToApp()
+
+            override fun unlockWishRewards(): Boolean = runCatching {
+                wishProfile().requestUnlock()
+            }.onFailure {
+                android.util.Log.e("bt3", "Could not schedule the wish unlock", it)
+            }.isSuccess
 
             override fun editTouchLayout() {
                 pad?.editing = true
@@ -371,6 +450,21 @@ open class GameActivity : SDLActivity() {
 
     /** The list of where the game's data tables come from (made with the engine, android.py) next to the game's files. */
     /** The game's folder: Budokai Tenkaichi 3's (Bt4Activity: Budokai Tenkaichi 4's). */
+    private fun wishProfile(): com.dfdx047.dragonrage.data.WishProfile {
+        val env = File(paths.root, "bt3_env.txt")
+        val overrides = if (env.isFile) env.readLines().mapNotNull { line ->
+            val pair = line.split('=', limit = 2)
+            if (pair.size == 2) pair[0].trim() to pair[1].trim() else null
+        }.toMap() else emptyMap()
+        fun owned(key: String, default: File): File {
+            val value = overrides[key]?.takeIf { it.isNotEmpty() } ?: return default
+            val file = File(value).let { if (it.isAbsolute) it else File(paths.root, value) }.canonicalFile
+            require(file.toPath().startsWith(paths.root.canonicalFile.toPath()))
+            return file
+        }
+        return com.dfdx047.dragonrage.data.WishProfile(owned("BT3_SAVES", paths.saves), owned("BT3_SETTINGS", paths.settings))
+    }
+
     protected open fun gamePaths(): GamePaths = GamePaths(this)
 
     protected open fun installDataList() {
@@ -388,6 +482,17 @@ open class GameActivity : SDLActivity() {
                 }
             }
         }
+        if (paths.game == com.dfdx047.dragonrage.data.Game.BT3 && paths.installedMarker.isFile) {
+            val receipt = File(paths.gameData, "import-receipt.json")
+            val profile = if (receipt.isFile) org.json.JSONObject(receipt.readText()).optString("map_size") else ""
+            val stamp = File(paths.gameData, ".esencia-private")
+            val version = packageManager.getPackageInfo(packageName, 0).lastUpdateTime.toString() + "/" + profile
+            if (!stamp.isFile || stamp.readText().substringAfterLast('/') != profile) {
+                copyAssetTree("esencia", paths.root)
+                if (profile == "2x") copyAssetTree("esencia2x", paths.root)
+                stamp.writeText(version)
+            }
+        }
         // the files the engine reads beside itself (android.py: assets/engine): fonts/ and tbo/ui/, copied when the
         // app's version changed (or they are missing)
         val stamp = File(paths.root, ".engine-files")
@@ -400,6 +505,117 @@ open class GameActivity : SDLActivity() {
         }
     }
 
+    private val esenciaRevision = "561-menus-mezcla-gero-667d"
+
+    private fun needsEsenciaIncrement(): Boolean = runCatching {
+        File(paths.gameData, ".esencia-increment").readText() != esenciaRevision
+    }.getOrDefault(true)
+
+    private fun installEsenciaIncrement() {
+        val revision = esenciaRevision
+        val stamp = File(paths.gameData, ".esencia-increment")
+        if (stamp.isFile && stamp.readText() == revision) return
+        val assetRoot = "esencia-increment"
+        val manifest = assets.open("$assetRoot/manifest.json").bufferedReader().use {
+            org.json.JSONObject(it.readText())
+        }
+        check(manifest.getString("revision") == revision)
+        val root = paths.gameData.canonicalFile
+        val ownedPath = Regex("(esencia-fx-fe3e6681/storm_clouds[.]tex|esencia-island-7fed6c4f/(base|1x|2x|4x)/(Grand_Tournament_Island|Torneo_Antiguo(_Dia)?|Base_Patrulla_Roja|Laboratorio_Gero|Infierno_Daima|King_Kai_Planet|Other_World_Tournament)[.]unk|esencia-ui/(paozu-(milk-[012]|panorama|mist|contact)[.]rgba|stage-art/([0-9]{3}|external/[A-Za-z0-9_]+[.]unk)[.]rgba|bulma-(calle[.]rgba|brisa[.]rgba|model[.]bin)|(m100-(lab|101|102|rivales)|marco-anuncio|avisos-animados|bruma|evo-(planeta-kaio|nube-dorada|kaio-3d-[01])|cast-3d|esencia-(bardock-(pelo-)?3d|main)|ki-3d|tormenta(-21x9)?|roshi-(nubes|panorama)|tienda-(brisa-)?(azul|rubia))[.]rgba|esencia-(lluvia|trueno)[.]wav|roshi-playa[.]wav|(title-audio|Solid-State-Scouter)[.]adx|torneos/(gran|mundial|serie)/([A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+[.](rgba|adx)|arcade/[a-z0-9_-]+[.](rgba|wav)|sim-dragon/(mundo[.]unk|atlas[.]png|[123678][.]bin))|mods/disc/DATA/NARRATOR/[a-z0-9_-]+[.]adx|mods/disc/DATA/SUPER/[0-9]{2}[.]ADX|mods/disc/DATA/MILK/[0-9]{3}[.]ADX|story-clips/ch8/piccolo/(00880|00896|00904)[.]bin|mods/(pak3us[13]|pzs3us1)/[0-9]{5}[.]bin)")
+        val entries = manifest.getJSONObject("files")
+        val replacements = manifest.getJSONObject("replaces")
+        val previous = if (stamp.isFile) stamp.readText() else ""
+        val names = if (previous == manifest.getString("replaceFromRevision")) replacements.keys() else entries.keys()
+        val updates = names.asSequence().mapNotNull { name ->
+            check(ownedPath.matches(name))
+            val target = File(root, name)
+            check(target.canonicalFile == target)
+            val expected = entries.getString(name)
+            check(NightData.asset(assets,"$assetRoot/$name").use { esenciaSha256(it) } == expected) {
+                "Invalid Esencia asset: $name"
+            }
+            if (target.exists()) {
+                check(target.isFile)
+                val actual = target.inputStream().use { esenciaSha256(it) }
+                if (actual == expected) return@mapNotNull null
+                check(replacements.has(name) && actual == replacements.getString(name)) {
+                    "Esencia update would replace an unrecognized file: $name"
+                }
+            }
+            target to name
+        }.toList()
+        for ((target, name) in updates) {
+            NightData.asset(assets,"$assetRoot/$name").use { writeEsenciaAsset(target, it) }
+        }
+        writeEsenciaAsset(stamp, revision.byteInputStream())
+    }
+
+    private fun installTitankillerRenders() {
+        val assetRoot = "esencia-renders-titankiller"
+        val root = paths.gameData.canonicalFile
+        val manifest = assets.open("$assetRoot/manifest.json").bufferedReader().use {
+            org.json.JSONObject(it.readText())
+        }
+        val stamp = File(root, ".titankiller-renders")
+        val revision = manifest.getString("revision")
+        if (stamp.isFile && stamp.readText() == revision) return
+        val allowed = Regex("(beta8/(mod-select/chips|custom-small-portraits|chips)/[0-9]{3}[.](rgba|bin)|mods/pak3us3/[0-9]{5}[.]bin)")
+        val files = manifest.getJSONObject("files")
+        val updates = files.keys().asSequence().mapNotNull { name ->
+            check(allowed.matches(name))
+            val target = File(root, name)
+            check(target.canonicalFile == target)
+            val item = files.getJSONObject(name)
+            val expected = item.getString("expected")
+            check(NightData.asset(assets,"$assetRoot/$name").use { esenciaSha256(it) } == expected)
+            if (target.exists()) {
+                check(target.isFile)
+                val actual = target.inputStream().use { esenciaSha256(it) }
+                if (actual == expected) return@mapNotNull null
+                if (item.isNull("replace") || actual != item.getString("replace")) {
+                    android.util.Log.w("bt3", "Preserving an unrecognized portrait: $name")
+                    return@mapNotNull null
+                }
+            }
+            target to name
+        }.toList()
+        for ((target, name) in updates) {
+            NightData.asset(assets,"$assetRoot/$name").use { writeEsenciaAsset(target, it) }
+        }
+        writeEsenciaAsset(stamp, revision.byteInputStream())
+    }
+
+    private fun esenciaSha256(input: java.io.InputStream): String {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(64 * 1024)
+        while (true) {
+            check(!closing)
+            val count = input.read(buffer)
+            if (count < 0) break
+            digest.update(buffer, 0, count)
+        }
+        return digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
+    }
+
+    private fun writeEsenciaAsset(target: File, data: java.io.InputStream) {
+        check(target.parentFile!!.mkdirs() || target.parentFile!!.isDirectory)
+        val atomic = android.util.AtomicFile(target)
+        val stream = atomic.startWrite()
+        try {
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                check(!closing)
+                val count = data.read(buffer)
+                if (count < 0) break
+                stream.write(buffer, 0, count)
+            }
+            atomic.finishWrite(stream)
+        } catch (e: Exception) {
+            atomic.failWrite(stream)
+            throw e
+        }
+    }
+
     private fun copyAssetTree(path: String, into: File) {
         val names = assets.list(path).orEmpty()
         if (names.isEmpty()) { // a file
@@ -407,7 +623,7 @@ open class GameActivity : SDLActivity() {
             if (rel.isEmpty()) return
             val out = File(into, rel)
             out.parentFile?.mkdirs()
-            assets.open(path).use { input -> out.outputStream().use { input.copyTo(it) } }
+            NightData.asset(assets,path).use { input -> out.outputStream().use { input.copyTo(it) } }
             return
         }
         names.forEach { copyAssetTree("$path/$it", into) }

@@ -417,6 +417,11 @@ class TouchPadView(context: Context, initial: TouchConfig, editing: Boolean = fa
             return true
         }
         if (editing) return editTouch(ev)
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN && width > 0 && height > 0 && find(ev.x, ev.y) == null &&
+            TouchBridge.wishHit(ev.x / width, ev.y / height)) return false
+        // Uncovered selector gestures belong to SDL, including the full slider drag.
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN && find(ev.x, ev.y) == null &&
+            runCatching { TouchBridge.nativeSelectorActive() }.getOrDefault(false)) return false
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 val i = ev.actionIndex

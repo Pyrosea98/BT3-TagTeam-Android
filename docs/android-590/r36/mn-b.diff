@@ -1,0 +1,76 @@
+--- 
++++ 
+@@ -8898,6 +8898,26 @@
+                               is_biological_form ? 0 :
+                               (is_full_control || is_ssj_god || is_dbs_branch_ui_ue || is_ssj2 || is_experienced_ssj2 ||
+                                is_unique_control || is_extreme_tier || is_ssj1) ? 1 : 0;
++        /* Nigh061tmare R133. Keep custom cross-family routes and unknown tiers.
++           Check static costume routes, never temporary Ki, story or stun locks. */
++        int noReturn = 0;
++        if (sFormDrainActive[i]) {
++            int ownBody = cid == 115 || cid == 116 ||
++                (!Port_IsBeta25() && (cid == 294 || cid == 295 || cid == 299));
++            int upper = cid == 95 || cid == 597 || cid == 439 || cid == 350 || cid == 404;
++            noReturn = 1;
++            for (int slot = 0; !ownBody && slot < 4; ++slot) {
++                int dst = Port_Beta8FormSlotTargetForCostume(cid, m->costume, slot, BtlParam_GetSlotId(chr, slot));
++                if (dst < 0 || dst == 255 || dst >= 1024 || dst == cid) continue;
++                if (upper && ((dst >= 91 && dst <= 93) || (dst >= 435 && dst <= 437))) continue;
++                int df = 0, dt = -1;
++                ct_tier(dst, &df, &dt);
++                if (fam > 0 && df == fam && dt >= tier) continue;
++                noReturn = 0;
++                break;
++            }
++            if (noReturn) sFormDrainActive[i] = 0;
++        }
+ 
+ 
+ 
+@@ -8921,7 +8941,7 @@
+                 else { step = 3; period = 2; }
+             }
+ 
+-            if (step > 0) {
++            if (!noReturn && step > 0) {
+                 sDrainFrame[i]++;
+                 if ((sDrainFrame[i] % period) == 0) {
+                     if (ki > 0) {
+@@ -8939,7 +8959,7 @@
+ 
+ 
+         if (sExhaustionPendingSlot[i] > 0) {
+-            if (cid != sExhaustionPendingChara[i]) {
++            if (noReturn || cid != sExhaustionPendingChara[i]) {
+                 sExhaustionPendingSlot[i] = 0;
+                 sExhaustionPendingChara[i] = -1;
+             } else if (!BtlChar_IsFrozen(chr) && !ChrCam_IsCutActive(chr) && BtlChar_IsFree(chr) && !Port_ClashActorBusy(i)) {
+@@ -8971,7 +8991,7 @@
+             else if (is_full_control) { techCost = 3000; fusionCut = 4; }
+             else if (is_ssj_god || is_ssj2 || is_dbs_branch_ui_ue) { techCost = 8000; fusionCut = 10; }
+             else if (is_unique_control || is_ssj1 || is_extreme_tier) { techCost = 5000; fusionCut = 5; }
+-            if (techCost > 0) {
++            if (!noReturn && techCost > 0) {
+                 sFormStamina[i] -= techCost;
+                 if (sFormStamina[i] < 0) sFormStamina[i] = 0;
+             }
+@@ -8982,6 +9002,11 @@
+             }
+         }
+         sWasTechnique[i] = isTech;
++        if (noReturn) {
++            sFormStamina[i] = 100000;
++            sBigHitTrigger[i] = 0;
++            continue;
++        }
+ 
+ 
+         int is_knockdown = (act >= 205 && act <= 222);
+@@ -9248,6 +9273,7 @@
+                 else if (cid == 615) { toSsj1 = 8; toBase = 7; }
+                 else if (cid == 622) { toSsj1 = 621; toBase = 620; }
+                 else if (!Port_IsBeta25() && cid == 236) { toSsj1 = 240; toBase = 122; }
++                else if (!Port_IsBeta25() && cid == 307) { toSsj1 = 306; toBase = 170; }
+                 if (toSsj1 >= 0) targetDest = (Port_Rand() % 100 < 75) ? toSsj1 : toBase;
+             }
+             else if (is_ssj1 && (hpPct < 35 || guaranteed || bigHit >= 18)) {

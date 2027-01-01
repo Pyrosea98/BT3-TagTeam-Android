@@ -1,0 +1,1336 @@
+--- 
++++ 
+@@ -1855,5 +1855,5 @@
+ static int frieza702;static int reverse37;static int impact31,finish30,veg30,base30,storyVegeta=-1;
+ static int storyMatchDF(int a,int b){
+- if(a==6&&b==139)return 701;
++ Port_Dbg3("706 matchup",a,b,dt,0);if(((a==0||a==231)&&b==29)||(a==29&&(b==0||b==231)))return 706; if(a==6&&b==139)return 701;
+  if((a==2&&(b==94||b==95))||(b==2&&(a==94||a==95)))return 702;
+  if(a==16&&(b==107||b==108))return 703; if((a==107||a==108)&&b==16)return 704;
+@@ -1997,5 +1997,5 @@
+   if(storyScene==703&&storyFired!=2&&dt-storyAt<1200)return 0;
+   if(storyFired==2||dt-storyAt>900)return amount;
+-  if(storyScene==702)return 0;if(storyFired&&dfDuel&&a==storyActor)return hp;
++  if(storyScene==702||storyScene==706)return 0;if(storyFired&&dfDuel&&a==storyActor)return hp;
+   return 0;
+  }
+@@ -2003,6 +2003,6 @@
+  extern int BtlCharApi_GetChara(int);
+  int kind=storyMatchDF(BtlCharApi_GetChara(BtlChar_Get(a)->objId),BtlCharApi_GetChara(BtlChar_Get(v)->objId));
+- if(kind!=701&&kind!=702&&kind!=703&&kind!=704)return amount;
+- if(kind==701&&(BtlSuper_GetId(BtlChar_Get(a),4)!=710||BtlAct_GetCurrent(BtlChar_Get(a))>=0x106))return amount;frieza702=kind==702&&BtlCharApi_GetChara(BtlChar_Get(a)->objId)!=2;reverse37=kind==704;
++ if(kind!=701&&kind!=702&&kind!=703&&kind!=704&&kind!=706)return amount;
++ if(kind==701&&(BtlSuper_GetId(BtlChar_Get(a),4)!=710||BtlAct_GetCurrent(BtlChar_Get(a))>=0x106))return amount;frieza702=kind==702&&BtlCharApi_GetChara(BtlChar_Get(a)->objId)!=2;reverse37=kind==704||(kind==706&&BtlCharApi_GetChara(BtlChar_Get(a)->objId)==29);
+  impact31=finish30=veg30=0;base30=storyAid=storyVegeta=-1;
+  for(int j=0;j<BtlChar_GetCount();j++){
+@@ -2015,5 +2015,8 @@
+  }
+  Port_Dbg3("DF cast kind goku vegeta team",kind,storyAid,storyVegeta,Port_Team(a));
+- if(reverse37){int swap=a;a=v;v=swap;kind=703;}dragonStart=dragonCut=dragonSeen=0;storyScene=kind;storyY=BtlChar_GetPos(BtlChar_Get(a))->pos.y-(kind>=703?190:75);storyAt=dt+(kind==701?14:54)+(BtlAct_GetCurrent(BtlChar_Get(reverse37?v:a))==0x12f?36:0);storyActor=a;storyEnemy=v;
++ if(reverse37){int swap=a;a=v;v=swap;if(kind==704)kind=703;}dragonStart=dragonCut=dragonSeen=0;storyScene=kind;storyY=BtlChar_GetPos(BtlChar_Get(a))->pos.y-(kind>=703?190:75);storyAt=dt+(kind==701?14:54)+(BtlAct_GetCurrent(BtlChar_Get(reverse37?v:a))==0x12f?36:0);storyActor=a;storyEnemy=v;
++ {extern int File_IsPartitionLoaded(int),File_LoadPartitionNw(int);
++  int was=File_IsPartitionLoaded(2);if(!was)File_LoadPartitionNw(2);
++  Port_Dbg3("DF audio partition",kind,was,File_IsPartitionLoaded(2),0);}
+  Port_Dbg3("DF story kind tick support hp",kind,dt,storyAid,storyAid<0?-1:BtlCharApi_GetHp(BtlChar_Get(storyAid)->objId));
+  return hp-1;
+@@ -2034,7 +2037,18 @@
+  return current;
+ }
++static int noOrbit706(void){
++   extern int Battle_GetStage(void);
++   switch(Battle_GetStage()){
++    case 8:case 16:case 18:case 33:case 35:case 36:case 37:case 38:case 39:case 44:case 49:return 1;
++    default:return 0;
++   }
++  }
++  float lane706(void){
++   extern int Battle_GetStage(void);
++   return storyAt&&storyScene>=701&&storyScene<=706&&Battle_GetStage()==8?-2100.f:0.f;
++  }
+ int DFShortLift(int);static void DFStageActor(int i,float x,float z,float yaw,int motion){
+   BtlFlagPose *p=BtlChar_GetPos(BtlChar_Get(i));
+-  p->pos.x=x;p->pos.y=storyY;p->pos.z=z;p->rot.y=p->yaw=yaw*.01745329252f;
++  p->pos.x=x;p->pos.y=storyY;p->pos.z=z+lane706();p->rot.y=p->yaw=yaw*.01745329252f;
+   extern void DFActScene(int,int);
+   if(motion>0)DFActScene(i,motion);
+@@ -6467,5 +6481,5 @@
+ float DFHeight29(void){return storyY;}
+ static int cast30(int a,int b){return storyScene>=702&&storyAt&&((a==storyActor&&b==storyEnemy)||(b==storyActor&&a==storyEnemy));}
+-int DFLength30(int a,int b){return cast30(a,b)?(storyAid<0&&storyVegeta<0?98:165):0;}
++int DFLength30(int a,int b){if(storyScene==706&&cast30(a,b))return 149;return cast30(a,b)?(storyAid<0&&storyVegeta<0?98:165):0;}
+ int DFSoloClash(int a,int b){
+  if(!cast30(a,b))return 0;
+@@ -6473,5 +6487,5 @@
+ }
+ static int movieFrame(void){if(storyAt&&dt<storyAt)return -1;
+- if(reverse37&&storyFired==2)return -1; if(storyAt&&storyScene==703&&finish30&&storyFired==2&&(BtlSeq_GetState()==4||BtlSeq_GetState()==6))return 4381;
++ if(reverse37&&storyFired==2&&storyScene==703&&noOrbit706()&&BtlSeq_GetState()==3)return 3470; if(reverse37&&storyFired==2)return -1; if(storyAt&&storyScene==703&&finish30&&storyFired==2&&(BtlSeq_GetState()==4||BtlSeq_GetState()==6))return 4381;
+  if(!storyAt||storyScene!=703||BtlSeq_GetState()!=3)return -1;
+  int t=dt-storyAt;
+@@ -6480,4 +6494,5 @@
+   if(reverse37)return 3470;
+   if(h<18)return 4011+h;
++  if(noOrbit706()&&h<170)return 4123+(h-18)*88/152;
+   if(h<82)return 4060;
+   if(h<170)return 4123+h-82;
+@@ -6503,11 +6518,24 @@
+ static int launch30(void){int t=dt-storyAt;return t>=186&&(!dfDuel||dt-dfDuel<8);}
+ int DFHist(int i){if(launch30()&&(i==storyActor||i==storyEnemy))return 0;if(movieFrame()<0||movieRole(i)<0)return 0;return (i==storyActor||i==storyEnemy||i==storyVegeta)?2:1;}
++int visible704(int actor){
++   if(!storyAt||storyScene!=703||!reverse37||storyFired!=2||!finish30||(BtlSeq_GetState()!=4&&BtlSeq_GetState()!=6))return -1;
++   if(actor!=storyEnemy)return 0;
++   BtlFlagChr *lead=BtlChar_Get(storyEnemy);
++   BtlChar_ClearFlag(lead,0x30);BtlChar_ClearFlag(lead,0xB);
++   return 1;
++ }
+ int DFHiddenScene(int a){
+- if(storyScene==702&&finish30&&dt-finish30>=34&&a==storyEnemy)return 1; if(storyScene==701&&storyAt&&dragonCut&&dt-dragonCut>49&&a==storyEnemy)return 1;
++   if(storyScene==706&&storyAt&&finish30&&dt-finish30>=8&&BtlSeq_GetState()==3)
++     return a!=(reverse37?storyEnemy:storyActor);
++ if(storyScene==703&&reverse37&&storyAt&&finish30&&dt-finish30>=18&&BtlSeq_GetState()==3)return a!=storyEnemy;
++   if(storyScene==706&&storyAt&&reverse37&&dfDuel&&dt-dfDuel>=261&&a==storyActor)return 1;
++   if(storyScene==706&&storyAt&&finish30&&a==(reverse37?storyActor:storyEnemy))return 1;
++ if(storyScene==703&&finish30&&dt-finish30<18)return a!=(reverse37?storyActor:storyEnemy); if(storyScene==703&&reverse37&&finish30&&noOrbit706()&&dt-finish30>=18)return a!=storyEnemy;
++ if(storyScene==702&&finish30&&dt-finish30>=34&&a==storyEnemy)return 1; if(storyScene==701&&storyAt&&dragonCut&&dt-dragonCut>28&&a==storyEnemy)return 1;
+  int u=movieFrame();
+  if(u>=0){
+  int k=timeline[u][0],f=timeline[u][1],r=movieRole(a);
+  if(r==0)return !(dfDuel&&dt-dfDuel>=111&&(k==5||(k==7&&f<180)));
+- if(r==1)return k!=8||f<180;
++ if(r==1)return k!=8||(f<180&&!(a==storyActor&&finish30&&dt-finish30==170));
+  if(r==2)return k==6||(base30>=0&&k==8&&f>=180);
+  if(r==3)return k==3||k==8||(k==7&&f>555);
+@@ -6517,16 +6545,120 @@
+  return storyAt&&(storyScene==701||storyScene>=702)&&BtlSeq_GetState()==3&&a!=storyActor&&a!=storyEnemy;
+ }
+-int DFStoryHUD(void){return  DFSceneOn()||(storyAt&&storyScene>=703&&BtlSeq_GetState()==3);}
++int DFStoryHUD(void){return  DFSceneOn()||(storyAt&&(storyScene>=703||((storyScene==701||storyScene==702)&&dt>=storyAt-9))&&BtlSeq_GetState()==3);}
++/* Private 701, 702, 704. One-shot cues only. Common bank mask 4, action voices from each fighter. */
++extern int Snd_PlaySeEx(unsigned,int,int,int,int);
++extern void BtlChar_PlayVoice(BtlFlagChr*,int);
++float chargeReadability(int obj){
++   if(!storyAt||storyScene<701||storyScene>706||finish30||dt<storyAt||BtlSeq_GetState()!=3)return 1.f;
++   if(storyActor<0||storyEnemy<0)return 1.f;
++   int player=BtlChar_Get(storyActor)->objId==obj;
++   if(!player&&BtlChar_Get(storyEnemy)->objId!=obj)return 1.f;
++   if(storyScene==706)return player?.62f:.36f;
++   if(storyScene==702){
++    if(player==!frieza702){int time=dt-storyAt+(frieza702?6:0);return time<120?.14f:time<193?.055f:.20f;}
++    return .54f;
++   }
++   if(storyScene==701)return dragonStart?(dt-dragonStart<15?.08f:.54f):.15f; if(storyScene==703&&!reverse37&&!player&&dfDuel&&dt-dfDuel>=289)return .10f;
++   return .57f;
++  }
++  int liveDFaudio(void){return storyAt&&storyScene>=701&&storyScene<=706&&BtlSeq_GetState()==3;}
++static int beamChannel6127=-1;
++   void trackBeam6127(int owner,int id){
++    if(owner<0||owner>1)return;
++    if(id==0x8d30&&storyScene==706&&storyAt)beamChannel6127=owner+2;
++    else if(beamChannel6127==owner+2)beamChannel6127=-1;
++   }
++   static void Score706(int t,int a,int v){
++    if(t==0)beamChannel6127=-1;
++    int n=dfDuel?dt-dfDuel:-1;
++    if(n>=82&&n<=98&&v>=0&&v<2&&!finish30){
++      extern void Adx_SetVolume(int,int);extern int Voice_IsStopped(int);
++      float f=(n-82)/16.f;
++      if(!Voice_IsStopped(v))Adx_SetVolume(4+v,78-(int)(54*f*f*(3-2*f)));
++    }
++    if(beamChannel6127>=2&&n>=70&&n<289&&!finish30){
++      extern void Adx_SetVolume(int,int);
++      float k=n<89?(n-70)/19.f:n<=188?1:n<202?(202-n)/14.f:n<239?0:n<254?(n-239)/15.f:1;
++      if(k>0||n==202)Adx_SetVolume(beamChannel6127,82-(int)((n<202?72:69)*k*k*(3-2*k)));
++    }
++    if(n>=260&&n<=288&&!finish30){
++      extern int Battle_GetStage(void),MapBgm_IsStopped(void);
++      extern void MapBgm_PlayEx(int,int,int),MapBgm_SetVolume(int);
++      static int restored;
++      if(n==260){restored=(Battle_GetStage()==8||(!reverse37&&Battle_GetStage()==1))&&MapBgm_IsStopped();if(restored)MapBgm_PlayEx(0x10ba4+Battle_GetStage(),1,0);}
++      if(restored){float u=(n-260)/28.f;MapBgm_SetVolume(1+(int)((Battle_GetStage()==8?24:14)*u*u*(3-2*u)));}
++    }
++   
++ int h=dfDuel?dt-dfDuel:-1;
++ if(finish30){
++   if(reverse37&&!noOrbit706()&&dt-finish30==14){
++     extern int Snd_PlaySeEx(unsigned,int,int,int,int);
++     int sound=Snd_PlaySeEx(4,0x1b,98,0,-16);
++     Port_Dbg3("6127 planet",dt,sound,14,0);
++   }
++   if(reverse37&&noOrbit706()&&dt-finish30==9){
++    extern void BtlCharApi_PlaySoundAt(Vec4*,int,int,float,float);
++    Vec4 pos=BtlChar_GetPos(BtlChar_Get(a))->pos;
++    BtlCharApi_PlaySoundAt(&pos,0,0x1b,1500.f,4000.f);
++   }
++   return;
++  }
++ extern int BtlParam_GetChargeStartSound(void*),BtlParam_GetChargeLoopSound(void*);
++ if(t>=48&&t<164){
++  void *chr=BtlChar_Get(t<94?v:a);
++  int id=t==48||t==94?BtlParam_GetChargeStartSound(chr):BtlParam_GetChargeLoopSound(chr);
++  if(id>=0)BtlCharSnd_PlayCommon(chr,id);
++  if(t==49||t==95)Port_Dbg3("706 charge",t,id,a,v);
++ }
++ if(t==50)BtlChar_PlayVoice(BtlChar_Get(v),7);
++ if(t==99)BtlChar_PlayVoice(BtlChar_Get(a),5);
++ if(h==98&&a>=0&&a<2){
++   extern void Voice_PlayCharaEx(int,int,int,int,int);extern int Voice_IsStopped(int);
++   int ready=Voice_IsStopped(a);
++   if(ready)Voice_PlayCharaEx(a,0,85,106,0);
++   Port_Dbg3("6127 Kaioken",a,h,85,ready);
++  }
++
++}
+ static void DFTick(void){
+  if(BtlSeq_GetState()!=3||!localDF())return;
+  dt++;
+  if(dt%100==0)Port_Dbg3("DF37 hp",dt,BtlCharApi_GetHp(BtlChar_Get(0)->objId),BtlCharApi_GetHp(BtlChar_Get(1)->objId),BtlChar_GetCount());
+- if(storyScene==702&&storyAt&&finish30&&dt-finish30==38&&storyFired==1){
++ if((storyScene==702||storyScene==703)&&storyAt&&finish30&&dt-finish30==8&&noOrbit706()){
++   extern void BtlScene_Reset(int);
++   BtlScene_Reset(0);
++   Port_Dbg3("DF local release",storyScene,reverse37,dt,finish30);
++  }
++  if((storyScene==702||storyScene==706)&&storyAt&&finish30&&dt-finish30==38&&storyFired==1){
+   extern void DFResolve31(void*,int);
+-  storyFired=2;DFResolve31(BtlChar_Get(storyEnemy),storyActor);
++  int win=reverse37?storyEnemy:storyActor,lose=reverse37?storyActor:storyEnemy;
++  storyFired=2;DFResolve31(BtlChar_Get(lose),win);
++ if(storyScene==706&&!aliveDF(lose)&&aliveDF(win)){
++ extern void BattleResult_Set(int,int);
++ int rival=0;for(int j=0;j<BtlChar_GetCount();j++)if(Port_IsEnemy(win,j)&&aliveDF(j))rival=1;
++ if(!rival)BattleResult_Set(Port_Team(win)==0?1:2,1);
++ }
+   Port_Dbg3("DF scene end tick opponent hp aidAlive",dt,storyEnemy,BtlCharApi_GetHp(BtlChar_Get(storyEnemy)->objId),storyAid>=0&&aliveDF(storyAid));
+  }
+  if(DFSceneOn()){
+   int t=dt-storyAt;
++  if(storyScene==701||storyScene==703){
++   extern int Battle_GetStage(void),MapBgm_IsStopped(void);
++   extern void MapBgm_PlayEx(int,int,int),MapBgm_SetVolume(int);
++   int stage=Battle_GetStage();
++   int n=storyScene==701?(dragonStart?dt-dragonStart-159:-1):(finish30?dt-finish30-(stage==8?1:48):-1);
++   static int bed;
++   if(storyScene==703&&!reverse37&&(stage==25||stage==42||stage==8)&&t>=0&&t<=30){
++    if(t==0){bed=MapBgm_IsStopped();if(bed)MapBgm_PlayEx(0x10ba4+(stage==8?8:25),1,0);}
++    if(bed){float u=t/30.f;MapBgm_SetVolume(1+(int)(12*u*u*(3-2*u)));}
++   }else if(stage==16&&storyScene==703&&!reverse37&&n>=0&&n<=30){
++    if(n==0){bed=MapBgm_IsStopped();if(bed)MapBgm_PlayEx(0x10ba4+8,1,0);}
++    if(bed){float u=n/30.f;MapBgm_SetVolume(1+(int)(5*u*u*(3-2*u)));}
++   }else if((stage==25||stage==8||stage==42)&&n>=0&&n<=30){
++    if(n==0&&MapBgm_IsStopped()){bed=1;MapBgm_PlayEx(0x10ba4+(stage==42?25:stage),1,0);}
++    else if(n==0)bed=0;
++    if(bed){float u=n/30.f;MapBgm_SetVolume(1+(int)(20*u*u*(3-2*u)));}
++   }
++  }
+   if(storyScene==701){
+   extern int DFAnim(int);
+@@ -6534,18 +6666,32 @@
+   if(t%10==0)Port_Dbg3("D701 time motion actor victim",t,m,DFCurrent(a),DFCurrent(v));
+   if(!dragonStart&&t<94){
+-    if(t>=12)BtlChar_SetFxBit(BtlChar_Get(a),19);
+-    if(t>=40&&t<74)BtlChar_SetFxBit(BtlChar_Get(a),7);
++    if(t>=47)BtlChar_SetFxBit(BtlChar_Get(a),19);
++    if(t>=57&&t<74)BtlChar_SetFxBit(BtlChar_Get(a),7);
+     if(t==74)BtlChar_SetFxBit(BtlChar_Get(a),8);
+-    if(t<74)DFStageActor(a,0,0,90,t<27?52:53);
+- BtlChar_GetPos(BtlChar_Get(a))->pos.y=storyY-112.f;
++    float set=t/74.f;if(set>1)set=1;
++    float weight=set*set*(3-2*set);
++    if(t<74){
++    float duck=t<12?(t+2)/14.f:t<21?1.f:t<44?(44-t)/23.f:0;
++    duck=duck*duck*(3-2*duck);
++    DFStageActor(a,-13*weight-28*duck-24*(1-duck),46*duck,90+12*duck,t<27?52:53);
++    weight-=duck*16;
++   }
++ BtlChar_GetPos(BtlChar_Get(a))->pos.y=storyY-112.f+5*weight+(t<14?28*(1-t/14.f):0);
+  if(t>=74){
+  float u=(t-74)/20.f;
+- DFStageActor(a,135*u*u,0,90,63);BtlChar_GetPos(BtlChar_Get(a))->pos.y=storyY-112-28*u;
+- }
+-    DFStageActor(v,194,12,-90,t<35?55:4);
++ DFStageActor(a,-13+148*u*u*(1.55f-.55f*u),0,90,63);BtlChar_GetPos(BtlChar_Get(a))->pos.y=storyY-107-33*u*u*(2-u)-188*u*(1-u);
++ }
++    float recoil=t<35?1-t/35.f:0;
++    DFStageActor(v,194-32*recoil*recoil,12,-90,t<35?55:4);
+  extern void DFSetFallFrame(void*,int);
+  if(t<35)DFSetFallFrame(BtlChar_GetObj(BtlChar_Get(v)),t*24/35);
+- extern void DFSetFallFrame(void*,int);DFSetFallFrame(BtlChar_GetObj(BtlChar_Get(a)),t>=74?(t-74)*14/20:t<27?t:(t-27)%39);
++ extern void DFSetFallFrame(void*,int);DFSetFallFrame(BtlChar_GetObj(BtlChar_Get(a)),t>=74?(t-74)*14/20:t<27?t:(t-27)*38/47);
+     gPortTarget[a]=v;gPortTarget[v]=a;
++  }
++  if(!dragonStart&&t>=29&&t<74){
++   extern int BtlParam_GetChargeStartSound(void*),BtlParam_GetChargeLoopSound(void*);
++   void *ch=BtlChar_Get(a);int cue=t==29?BtlParam_GetChargeStartSound(ch):BtlParam_GetChargeLoopSound(ch);
++   if(cue>=0)BtlCharSnd_PlayCommon(ch,cue);
++   if(t==29)Port_Dbg3("Aura701 hold",t,a,v,7);
+   }
+   if(!dragonStart&&t>=94&&t<110){
+@@ -6558,9 +6704,14 @@
+    int age=dt-dragonStart;
+    BtlChar_SetFxBit(BtlChar_Get(a),19);
+-   if(age<24||(age>=46&&age<53))BtlChar_SetFxBit(BtlChar_Get(a),7);
++   if((age>=15&&age<24)||(age>=46&&age<53))BtlChar_SetFxBit(BtlChar_Get(a),7);
+    if(age==24||age==53)BtlChar_SetFxBit(BtlChar_Get(a),8);
+   }
+   if(dragonStart&&m==355)dragonSeen=1;
+-  if(dragonSeen&&m==356&&!dragonCut)dragonCut=dt;if(dragonCut&&dt-dragonCut>35&&dt-dragonCut<68)DFStageActor(v,490,520,-90,0);
++  if(dragonCut&&dt-dragonCut==48){
++   extern void BtlCharApi_PlaySoundAt(Vec4*,int,int,float,float);
++   Vec4 center=BtlChar_GetPos(BtlChar_Get(v))->pos;
++   BtlCharApi_PlaySoundAt(&center,0,0x1b,2000.f,4000.f);
++  }
++  if(dragonSeen&&m==356&&!dragonCut)dragonCut=dt;if(dragonCut&&dt-dragonCut>28&&dt-dragonCut<68){DFStageActor(v,490,520,-90,0);BtlChar_GetPos(BtlChar_Get(v))->pos.y=storyY+4200;}
+    if(!storyFired||storyFired==1){
+    if((dragonCut&&dt-dragonCut>=68)||(!dragonStart&&t>=110)||t>=580){
+@@ -6573,10 +6724,126 @@
+  }
+  if(storyScene==703&&t>325&&!dfDuel&&!finish30){extern void DFResolve31(void*,int);storyFired=2;finish30=dt-270;DFResolve31(BtlChar_Get(reverse37?storyActor:storyEnemy),reverse37?storyEnemy:storyActor);Port_Dbg3("DF37 timeout",dt,t,0,0);return;}
+-  if(storyScene>=703){
++  if(storyScene==706){
++ int a=storyActor,v=storyEnemy; Score706(t,a,v);
++   if(t==4){extern int BtlParam_GetDashSound(void*);void *c=BtlChar_Get(v);BtlCharSnd_PlayCommon(c,BtlParam_GetDashSound(c));}
++   if(!finish30&&(!dfDuel||dt-dfDuel<190)){
++    if(t>=48)BtlChar_SetFxBit(BtlChar_Get(v),19);
++    if(!dfDuel){
++     if(t>=48&&t<164)BtlChar_SetFxBit(BtlChar_Get(v),7);
++     if(t>=94&&t<164)BtlChar_SetFxBit(BtlChar_Get(a),7);
++     if(t==48||t==94)Port_Dbg3("Aura706 hold",t,v,a,7);
++    }
++    if(t>=94)BtlChar_SetFxBit(BtlChar_Get(a),19);
++    if(dfDuel){BtlChar_SetFxBit(BtlChar_Get(v),7);if(dt-dfDuel<118)BtlChar_SetFxBit(BtlChar_Get(a),7);}
++   }
++  int h=dfDuel?dt-dfDuel:-1;
++ extern int BtlCharApi_GetChara(int),BtlCharApi_GetCostume(int),BtlChange_GetPlayer(void),BtlChange_IsLoadedFor(int),DFAnim(int);
++ extern void BtlChange_RequestChara(int,int,int,int,int,int,int),BtlChange_SetReady(int),BtlChange_SetDone(int),BtlChange_GetArgs(int*,int*,int*,int*,int*,int*,int*);
++ static int pending706=-1,ready706;
++ int obj=BtlChar_Get(a)->objId,form=BtlCharApi_GetChara(obj);
++ static int fx706;
++  extern int EftTransform_Start(void*),EftTransform_Flash(void),EftTransform_End(void);
++  if(!t){pending706=-1;ready706=0;fx706=0;}
++  if(h==118){extern int BtlParam_GetSlotId(void*,int),BtlParam_GetSlotA4(void*,int),BtlParam_GetSlotA0(void*,int);
++   int req[2]={obj,1},map[12]={-1,1,0,5,6,2,3,4,7,8,9,10};
++   for(int index=0;index<4;index++){
++    int target=BtlParam_GetSlotId(BtlChar_Get(a),index),kind=BtlParam_GetSlotA4(BtlChar_Get(a),index);
++    Port_Dbg3("DF706 slot",index,target,kind,BtlParam_GetSlotA0(BtlChar_Get(a),index));
++    if(target==231&&kind>0&&kind<12)req[1]=map[kind];
++   }
++   Port_Dbg3("DF706 aura",h,req[1],a,obj);
++   fx706=EftTransform_Start(req);Port_Dbg3("DF706 start",h,obj,fx706,form);}
++  if(fx706&&(h>=164||finish30)){EftTransform_End();fx706=0;}
++ if((t==3&&form==231)||(h==138&&form==0)){
++   pending706=h<0?0:231;ready706=0;
++   BtlChange_RequestChara(a,pending706,BtlCharApi_GetCostume(obj),0,-1,-1,-1);
++   Port_Dbg3("706 request",t,h,form,pending706);
++ }
++ if(pending706>=0&&BtlChange_GetPlayer()==a&&BtlChange_IsLoadedFor(a)){
++  int id=-1;BtlChange_GetArgs(&id,0,0,0,0,0,0);
++  if(id==pending706){
++   if(!ready706){BtlChange_SetReady(a);ready706=1;}
++   else if(form==id){BtlChange_SetDone(a);/* Retain aura without full screen transform flash. */extern void BtlAnim_Play(void*,int,float);BtlAnim_Play(BtlChar_Get(a),DFAnim(a),0.f);pending706=-1;Port_Dbg3("706 bound",t,h,form,DFAnim(a));}
++  }
++ }
++ if(t%10==0){
++ Port_Dbg3("706 forms",t,h,DFAnim(v),DFAnim(a));
++ Port_Dbg3("706 y/z",(int)(BtlChar_GetPos(BtlChar_Get(a))->pos.y-storyY),(int)BtlChar_GetPos(BtlChar_Get(a))->pos.z,(int)(BtlChar_GetPos(BtlChar_Get(v))->pos.y-storyY),(int)BtlChar_GetPos(BtlChar_Get(v))->pos.z);
++ }
++
++
++ if(h>=0&&a<2&&v<2){
++  extern float EftStruggle_GetPower(int);
++  extern void EftStruggle_SetPower(int,float);
++  static float p706;
++  if(h<=5)p706=EftStruggle_GetPower(a);
++  if(finish30&&p706>0){EftStruggle_SetPower(a,p706);p706=0;}
++  else if(h>=144&&p706>0){
++   float u=(h-144)/22.f;if(u>1)u=1;
++   EftStruggle_SetPower(a,h>=190?p706:p706*(1.f+3.f*u*u*(3-2*u)));
++   if(h==169)Port_Dbg3("706 Kaioken x4",h,(int)(1000*p706),(int)(1000*EftStruggle_GetPower(a)),form);
++  }
++ }
++
++ float rise=t>=48?1.f:t/48.f;rise=rise*rise*(3.f-2.f*rise);
++ if(t==0){
++ extern int BtlStage_ProbeGround(int,Vec4*,void*);
++ Vec4 hit[4],q={0,storyY-200,350+lane706(),1};
++ int zone=BtlStage_ProbeGround(-1,&q,hit);
++ if(zone>=0&&hit[0].y>q.y+1&&hit[0].y<q.y+2000)storyY=hit[0].y;
++ Port_Dbg3("706 floor",zone,(int)storyY,a,v);
++ }
++ if(finish30&&storyFired!=2){DFStageActor(a,0,350,180,reverse37?0:386);DFStageActor(v,0,-350,0,0);}
++
++ if(t>=310&&!dfDuel&&!finish30){finish30=dt-37;storyFired=1;Port_Dbg3("706 fallback",t,dt,a,v);}
++ if(!dfDuel&&!finish30){
++ gPortTarget[a]=v;gPortTarget[v]=a;sPortLock[a]=sPortLock[v]=2;
++ DFStageActor(a,0,350,180,t<164?(t<94?9:t<124?261:262):0);
++ DFStageActor(v,0,-350,0,t<164?(t<48?43:t<70?329:330):0);
++ BtlChar_GetPos(BtlChar_Get(v))->pos.y=storyY-310*rise;
++  extern void BtlCtrl_SetRot(int,Vec4*);Vec4 g={0,3.14159265f,0,1};BtlCtrl_SetRot(a,&g);g.y=0;BtlCtrl_SetRot(v,&g);
++ }
++ }else if(storyScene>=703){
+    if(storyScene==703){
+-    if(finish30&&dt-finish30==146){extern void DFBase37(int); DFBase37(storyActor);}
+-    if(finish30 && dt-finish30==60){
++    if(t>=32&&t<136&&!dfDuel){
++     int who=reverse37?storyActor:storyEnemy,other=reverse37?storyEnemy:storyActor;
++     if(t>=76){BtlChar_SetFxBit(BtlChar_Get(other),19);BtlChar_SetFxBit(BtlChar_Get(other),7);}
++     BtlChar_SetFxBit(BtlChar_Get(who),19);BtlChar_SetFxBit(BtlChar_Get(who),7);
++     if(t==32||t==76)Port_Dbg3("Aura703 hold",t,who,other,7);
++    }
++    if(t>=36&&t<136&&!dfDuel){
++     extern int BtlParam_GetChargeStartSound(void*),BtlParam_GetChargeLoopSound(void*);
++     void *chr=BtlChar_Get((t<85)!=reverse37?storyEnemy:storyActor);
++     int id=t==36||t==85?BtlParam_GetChargeStartSound(chr):BtlParam_GetChargeLoopSound(chr);
++     if(id>=0)BtlCharSnd_PlayCommon(chr,id);
++    }
++    if(dfDuel&&!finish30&&dt-dfDuel<199){BtlChar_SetFxBit(BtlChar_Get(storyActor),19);BtlChar_SetFxBit(BtlChar_Get(storyEnemy),19);}
++    if(!reverse37&&finish30&&((storyAid<0)!=(storyVegeta<0))){
++   int h=dt-finish30;
++   if(h==55||h==85||h==170){
++    extern float BtlCharApi_GetBlindRatio(int);
++    Port_Dbg3("6127 blind",h,(int)(100*BtlCharApi_GetBlindRatio(0)),(int)(100*BtlCharApi_GetBlindRatio(1)),storyAid);
++    if(h==55){extern void BtlScene_Reset(int);BtlScene_Reset(0);}
++   }
++  }
++  if(!reverse37&&finish30&&dt-finish30==206&&storyActor>=0&&storyActor<2){
++    extern void Voice_PlayCharaEx(int,int,int,int,int);extern int Voice_IsStopped(int);
++    if(Voice_IsStopped(storyActor))Voice_PlayCharaEx(storyActor,14,63,74,0);
++   }
++  if(!reverse37&&finish30&&dt-finish30==198){
++   extern void BtlCharApi_PlaySoundAt(Vec4*,int,int,float,float);
++   Vec4 land={0,storyY,lane706(),1};BtlCharApi_PlaySoundAt(&land,0,31,1500.f,4000.f);
++   Port_Dbg3("DF landing once",storyActor,dt,finish30,198);
++  }
++  if(reverse37&&finish30&&dt-finish30>=70){
++    BtlChar_ClearFlag(BtlChar_Get(storyEnemy),0xB);
++    if(dt-finish30==82)Port_Dbg3("704 rush",DFCurrent(storyEnemy),BtlChar_TestFlag(BtlChar_Get(storyEnemy),0xB),storyEnemy,dt);
++  
++    BtlChar_ClearFlag(BtlChar_Get(storyEnemy),0x30);
++   }
++   if(!reverse37&&finish30&&dt-finish30==146){extern void DFBase37(int); DFBase37(storyActor);}
++    if(finish30 && dt-finish30==(noOrbit706()?17:60)){
+      extern int BtlStage_ProbeGround(int,Vec4*,void*);
+-     Vec4 hit[4],q={0,storyY-200,0,1};
++     Vec4 hit[4],q={0,storyY-200,lane706(),1};
+      for(int j=0;j<4;j++){
+        q.y=storyY-200+100*j;
+@@ -6611,4 +6878,101 @@
+   }else if(storyScene==702){
+    int a=storyActor,v=storyEnemy;
++   if(!finish30&&(!dfDuel||dt-dfDuel<198)){
++    if(!dfDuel&&t>=(frieza702?191:197)&&t<(frieza702?213:219))BtlChar_SetFxBit(BtlChar_Get(frieza702?v:a),19);
++   if(!dfDuel&&t>=(frieza702?213:219))BtlChar_SetFxBit(BtlChar_Get(frieza702?v:a),20);
++    if(!dfDuel){
++     int foe=frieza702?a:v,son=frieza702?v:a;
++     if(t>=0&&t<164){BtlChar_SetFxBit(BtlChar_Get(foe),7);}
++     if(t>=(frieza702?191:197)&&t<(frieza702?217:223))BtlChar_SetFxBit(BtlChar_Get(son),7);
++     if(t==0){
++    extern int Battle_GetStage(void),MapBgm_IsStopped(void);
++    extern void MapBgm_PlayEx(int,int,int),MapBgm_SetVolume(int);
++    if(Battle_GetStage()==3){
++     if(MapBgm_IsStopped())MapBgm_PlayEx(0x10ba4+3,1,0);
++     MapBgm_SetVolume(3);
++    }
++   }
++   if(t>=0&&t<164){
++    extern void *EftAura_GetColors(int,int);extern int EftAura_ChangeType(int,int,int),BtlCharApi_GetAuraType(int);
++    int who=BtlChar_Get(foe)->objId;
++    static int selected;
++    if(!t){
++     float best=-10000;selected=0;
++     for(int ix=0;ix<8;ix++){
++      Vec4 *c=EftAura_GetColors(ix,0);if(!c)continue;
++      float score=(c->x<c->z?c->x:c->z)-c->y+.16f*c->z;
++      Port_Dbg3("6127 palette",ix,(int)c->x,(int)c->y,(int)c->z);
++      if(score>best){best=score;selected=ix;}
++     }
++    }
++    if(t<4||t==48||t==114||t==163)EftAura_ChangeType(who,t==163?BtlCharApi_GetAuraType(who):selected,0);
++   }
++   if(t==32||t==164)Port_Dbg3("Aura702 hold",t,foe,son,7);
++    }
++    if(t>=0)BtlChar_SetFxBit(BtlChar_Get(frieza702?a:v),19);
++    if(dfDuel){
++     extern void EftAura_Command(int,int);
++     int elapsed=dt-dfDuel;
++     if(elapsed==1||elapsed==194)for(int ix=0;ix<2;ix++)EftAura_Command(BtlChar_Get(ix?a:v)->objId,elapsed==1?2:3);
++    }
++    if(t==14){extern int BtlParam_GetDashSound(void*);void *c=BtlChar_Get(frieza702?v:a);BtlCharSnd_PlayCommon(c,BtlParam_GetDashSound(c));}
++   }
++   {
++    static void *orb;
++    int age=t+(frieza702?6:0);
++    int who=BtlChar_Get(frieza702?v:a)->objId;
++    extern void *EftOrbTail_Create(int,int);
++    extern int EftOrbTail_Burst(void*),EftOrbTail_Kill(void*),BtlCharApi_GetAuraType(int);
++    extern void BtlCharApi_GetNodePos(int,int,Vec4*),EftOrbTail_SetPos(void*,Vec4);
++    if(t==0)orb=0;
++    static void *pursuit;
++    int foeNode=BtlChar_Get(frieza702?a:v)->objId;
++    if(!t)pursuit=0;
++    if(t==124){
++     pursuit=EftOrbTail_Create(foeNode,BtlCharApi_GetAuraType(foeNode));
++     Port_Dbg3("Namek pursuit",foeNode,t,pursuit!=0,frieza702);
++    }
++    if(pursuit){
++      Vec4 pos;BtlCharApi_GetNodePos(who,46,&pos);
++      float u=(t-132)/34.f;if(u>1)u=1;
++      float gap=(frieza702?-1:1)*(7+18*(1-u)*(1-u));
++      pos.x-=gap*.60f;pos.z-=gap*.80f;pos.y+=1.f;pos.w=1;
++      extern int Battle_GetStage(void);if((frieza702||Battle_GetStage()==2)&&t>=151){
++       float shift=(t-151)/4.f;if(shift>1)shift=1;
++       if(!frieza702)shift=-shift;pos.x-=shift*5.4f;pos.z+=shift*5.1f;
++      }
++      EftOrbTail_SetPos(pursuit,pos);
++      if(t==154)EftOrbTail_Burst(pursuit);
++      if(t>=166){EftOrbTail_Kill(pursuit);pursuit=0;}
++    }
++    extern void Port_StoryChargeSpark(int,int),EftGlow_Request(int,int);
++    if(age==198){
++     EftGlow_Request(who,0);
++     orb=EftOrbTail_Create(who,BtlCharApi_GetAuraType(who));
++     Port_Dbg3("702 orb native",age,who,orb!=0,0);
++    }
++    if(age==215){EftGlow_Request(who,2);}
++    if(orb){
++     Vec4 palm,tip;
++     BtlCharApi_GetNodePos(who,35,&palm);BtlCharApi_GetNodePos(who,39,&tip);
++     palm.x+=.6f*(tip.x-palm.x);palm.y+=.6f*(tip.y-palm.y);palm.z+=.6f*(tip.z-palm.z);palm.w=1;
++     EftOrbTail_SetPos(orb,palm);
++     if(age==198)EftOrbTail_Burst(orb);
++     if(age>=218||dfDuel){EftOrbTail_Kill(orb);orb=0;}
++    }
++   }
++   if(t>=67&&t<155&&!dfDuel){
++   extern int BtlParam_GetChargeStartSound(void*),BtlParam_GetChargeLoopSound(void*);
++   void *freezer=BtlChar_Get(frieza702?a:v);
++   int charge=t==67?BtlParam_GetChargeStartSound(freezer):BtlParam_GetChargeLoopSound(freezer);
++   if(charge>=0)BtlCharSnd_PlayCommon(freezer,charge);
++   if(t==67||t==118)Port_Dbg3("DF Namek charge",t,frieza702,charge,frieza702?a:v);
++  }
++  if(t>=(frieza702?191:197)&&t<222&&!dfDuel){
++    void *cc=BtlChar_Get(frieza702?v:a);
++    extern int BtlParam_GetChargeStartSound(void*),BtlParam_GetChargeLoopSound(void*);
++    int cue=t==(frieza702?191:197)?BtlParam_GetChargeStartSound(cc):BtlParam_GetChargeLoopSound(cc);
++    if(cue>=0)BtlCharSnd_PlayCommon(cc,cue);
++   }
+    extern int DFAnim(int);
+    if(t==310&&!dfDuel){Port_Dbg3("702 no contact",dt,t,a,v);DFReset();return;}
+@@ -6616,19 +6980,19 @@
+    if(finish30&&dt-finish30>=18&&storyFired!=2){DFStageActor(a,0,810,180,387);}
+    if(t%10==0)Port_Dbg3("Namek t motionA motionV duel",t,DFAnim(a),DFAnim(v),dfDuel);
+-   if(t>=164&&t<256&&!dfDuel){
++   if(t>=164&&t<256&&(!dfDuel||dt-dfDuel<=1)){
+  DFStageActor(a,0,frieza702?350:810,180,0);DFStageActor(v,0,frieza702?-350:-810,0,0);
+  extern void BtlCtrl_SetRot(int,Vec4*);Vec4 g={0,3.14159265f,0,1};BtlCtrl_SetRot(a,&g);g.y=0;BtlCtrl_SetRot(v,&g);
+- if(frieza702&&t<215){
+- float u=(t-183)/32.f;if(u<0)u=0;u=u*u*(3-2*u);
++ if(frieza702&&t<191){
++ float u=(t-160)/26.f;if(u<0)u=0;u=u*u*(3-2*u);
+  float yaw=-143.1f+143.1f*u;
+- float glide=(215-t)/51.f;float coast=glide*glide;
++ float glide=(191-t)/27.f;float coast=glide*glide*(3-2*glide);
+  DFStageActor(v,40*coast,-350+84*coast,yaw,0);
+  BtlChar_GetPos(BtlChar_Get(v))->pos.y=storyY+14*coast;
+  g.y=yaw*.01745329252f;BtlCtrl_SetRot(v,&g);
+  }
+- if(!frieza702&&t<221){
+- float u=(t-189)/32.f;if(u<0)u=0;u=u*u*(3.f-2.f*u);
++ if(!frieza702&&t<197){
++ float u=(t-166)/26.f;if(u<0)u=0;u=u*u*(3.f-2.f*u);
+  float yaw=36.9f+143.1f*u;
+- float glide=(221-t)/57.f;float coast=glide*glide;
++ float glide=(197-t)/33.f;float coast=glide*glide*(3-2*glide);
+  DFStageActor(a,-58*coast,810-122*coast,yaw,0);
+  BtlChar_GetPos(BtlChar_Get(a))->pos.y=storyY+18*coast;g.y=yaw*.01745329252f;BtlCtrl_SetRot(a,&g);
+@@ -6637,5 +7001,14 @@
+  if(t<164){if(frieza702){int j=a;a=v;v=j;}
+     gPortTarget[a]=v;gPortTarget[v]=a;sPortLock[a]=sPortLock[v]=2;
+-    float gk=t/164.f;{gk=(t-13)/151.f;if(gk<0)gk=0;gk=gk*(.12f+.88f*gk);}
++    float gk=t/57.f;if(gk>1)gk=1;gk=gk*gk*(3-2*gk);
++   float drift=t/164.f;gk=.29f*gk+.71f*drift;
++   float zz=frieza702?-266:688,xx=frieza702?40:-58;
++   float yaw0=frieza702?-143.1f:36.9f;
++   DFStageActor(a,xx-(1-gk)*(frieza702?-259:259),zz-(1-gk)*(frieza702?-346:346),yaw0,t>=60&&t<96?43:13);
++   BtlChar_GetPos(BtlChar_Get(a))->pos.y=storyY+(frieza702?14:18)+-30*(1-gk)-235*gk*(1-gk);
++   DFStageActor(v,0,frieza702?350:-810,frieza702?180:0,t<32?329:330);
++   extern void BtlCtrl_SetRot(int,Vec4*);Vec4 face={0,yaw0*.01745329252f,0,1};BtlCtrl_SetRot(a,&face);face.y=frieza702?3.14159265f:0;BtlCtrl_SetRot(v,&face);
++   if(t>=0&&t<117){BtlChar_SetFxBit(BtlChar_Get(a),4);BtlChar_SetFxBit(BtlChar_Get(a),9);}if(t>=117){BtlChar_SetFxBit(BtlChar_Get(a),20);}
++   if(0){
+  float angle=36.9f;
+  DFStageActor(a,206.3f- (1-gk)*123,268.4f-(1-gk)*164,angle,(t<14?43:t<60?13:t<96?43:13));
+@@ -6643,5 +7016,5 @@
+  if(t>=34&&t<62)BtlChar_SetFxBit(BtlChar_Get(a),19);
+     DFStageActor(v,-196.3,-268.4,36.9,t<32?329:330);
+-    extern void BtlCtrl_SetRot(int,Vec4*);Vec4 f={0,angle*.01745329252f,0,1};BtlCtrl_SetRot(a,&f);f.y=.64403f;BtlCtrl_SetRot(v,&f);
++    extern void BtlCtrl_SetRot(int,Vec4*);Vec4 f={0,angle*.01745329252f,0,1};BtlCtrl_SetRot(a,&f);f.y=.64403f;BtlCtrl_SetRot(v,&f);}
+    }
+   }else{DFStageActor(storyActor,-55,0,90,t<48?52:53);DFStageActor(storyEnemy,88,0,-90,0);}
+@@ -6717,8 +7090,18 @@
+      int lost=i==(reverse37?storyActor:storyEnemy);
+      int pose=lost&&storyAt-dt<=54?0xCB:4;
++    if(storyScene==703&&storyAt-dt==50&&i==storyActor){
++     extern void BtlScene_Reset(int);
++     BtlScene_Reset(0);
++    }
++     if(storyScene==702&&frieza702&&storyAt-dt==50&&i==storyActor){
++      extern void BtlScene_Reset(int);
++      extern float BtlCharApi_GetBlindRatio(int);
++      Port_Dbg3("705 blind",dt,(int)(100*BtlCharApi_GetBlindRatio(0)),(int)(100*BtlCharApi_GetBlindRatio(1)),0);
++      BtlScene_Reset(0);
++     }
+      if((storyAt-dt)%9==0)Port_Dbg3("DF39 pause",dt,i,a,storyAt-dt);
+      return a==pose?-1:pose;
+    }
+-   if(storyScene==702&&finish30&&dt-finish30>=18&&i==storyActor&&storyFired!=2)return a==4?-1:4; if(dt-storyAt<(storyScene==703?136:164))return a==4?-1:4;
++   if((storyScene==702||storyScene==706)&&finish30&&dt-finish30>=18&&i==(reverse37?storyEnemy:storyActor)&&storyFired!=2)return a==4?-1:4; if(dt-storyAt<(storyScene==703?136:164))return a==4?-1:4;
+    int bit=i==storyActor?1:2;
+    if(!(dfBoth&bit)){
+@@ -6726,5 +7109,5 @@
+      int enemy=i==storyActor?storyEnemy:storyActor;
+      gPortTarget[i]=enemy;sPortLock[i]=2;
+-     int move=4;
++     int move=storyScene==706&&i==storyActor?2:4;
+      for(int n=0;n<BtlChar_GetCount();n++)Port_Dbg3("DF cast slots actor 2 3 4",n,BtlSuper_GetId(BtlChar_Get(n),2),BtlSuper_GetId(BtlChar_Get(n),3),BtlSuper_GetId(BtlChar_Get(n),4));
+      BtlCtrl_SetMaxPower(i,1);BtlCtrl_UseTechnique(i,move);
+@@ -6820,5 +7203,5 @@
+ static int DFTravel(Vec4 *p,Vec4 *r,float t,float floor,float x,float y,float z,float pitch,float yaw,float X,float Y,float Z,float P,float A){
+  if(t<0)t=0;if(t>1)t=1;
+- p->x=x+(X-x)*t;p->y=storyY-floor+y+(Y-y)*t;p->z=z+(Z-z)*t;p->w=1;
++ p->x=x+(X-x)*t;p->y=storyY-floor+y+(Y-y)*t;p->z=z+(Z-z)*t+lane706();p->w=1;
+  r->x=(pitch+(P-pitch)*t)*.01745329252f;r->y=(yaw+(A-yaw)*t)*.01745329252f;r->z=0;r->w=1;
+  return 1;
+@@ -6830,9 +7213,12 @@
+ }
+ static int send702(void){
+- if(!storyAt||!finish30||BtlSeq_GetState()!=3||!(storyScene==702||(storyScene==703&&reverse37)))return -1;
++ if(!storyAt||!finish30||BtlSeq_GetState()!=3||!(storyScene==702||storyScene==703))return -1;
+  int h=dt-finish30;return h>=0&&h<18?h:-1;
+ }
+-static int sent702(void*obj){return send702()>=0&&obj==BtlObj_Get(BtlChar_Get(storyScene==702?storyEnemy:storyActor)->objId);}
++static int sent702(void*obj){return send702()>=0&&obj==BtlObj_Get(BtlChar_Get(storyScene==703&&reverse37?storyActor:storyEnemy)->objId);}
++int air706(void){return storyAt&&storyScene==706&&!reverse37&&dfDuel&&!finish30&&dt-dfDuel>=190&&BtlSeq_GetState()==3?dt-dfDuel-190:-1;}
++float travel706(int n){return 2.f*n+.082f*n*n;}
+ int DFTake29(void *obj){
++ if(air706()>=0&&obj==BtlObj_Get(BtlChar_Get(storyEnemy)->objId))return 5;
+  if(sent702(obj))return 4;
+  extern void *BtlObj_Get(int);
+@@ -6852,5 +7238,6 @@
+  return gap;
+ }
+-int DFStudy(void *obj){if(sent702(obj)){int w=4011+send702();return 34*4096+(int)timeline[w][1];}
++int DFStudy(void *obj){
++ if(air706()>=0&&obj==BtlObj_Get(BtlChar_Get(storyEnemy)->objId))return 46*4096+290+(air706()>5?(air706()-5)*68/94:0);if(sent702(obj)){int w=4011+send702();return 34*4096+(int)timeline[w][1];}
+  extern void *BtlObj_Get(int);
+  int u=movieFrame();if(u<0||launch30())return -1;
+@@ -6878,5 +7265,89 @@
+  r->x=x[3]*.01745329252f;r->y=(90+x[4])*.01745329252f;r->z=0;
+ }
++static int coreView6127(Vec4*,Vec4*);
++int front6127(void){return lane706()?(storyScene==702?(frieza702?-2:-3):-1):send702();}
++int strikeLocal6127(void*obj){
++ return storyScene==702&&storyAt&&finish30&&dt-finish30>=18&&noOrbit706()&&BtlSeq_GetState()==3&&storyActor>=0&&BtlObj_Get(BtlChar_Get(storyActor)->objId)==obj;
++}
+ int DFGroupView(Vec4 *p,Vec4 *r){
++   if(storyAt&&storyScene==702&&finish30&&noOrbit706()&&dt-finish30>=18&&BtlSeq_GetState()==3&&storyActor>=0){
++    extern void BtlCharApi_GetNodePos(int,int,Vec4*);
++    extern float Port_sinf(float),Port_cosf(float),Port_atan2f(float,float);
++    Vec4 v;BtlCharApi_GetNodePos(BtlChar_Get(storyActor)->objId,46,&v);
++    float t=(dt-finish30-18)/27.f;if(t>1)t=1;
++    float a=3.14159265f+(frieza702?-.52f:1.59f);
++    extern int Battle_GetStage(void);
++    if(frieza702)a+=(Battle_GetStage()==16?.36f:0.f)-.18f+.07f*t;
++    float d=(frieza702?30:20)+5*(1-t);
++    p->x=v.x+Port_sinf(a)*d-Port_cosf(a)*(frieza702?0:.1f);
++    p->z=v.z+Port_cosf(a)*d+Port_sinf(a)*(frieza702?0:.1f);
++    p->y=v.y+(frieza702?2:-10);p->w=1;
++    r->x=Port_atan2f(frieza702?-3.f:-15.4f,d);r->y=a+3.14159265f;r->z=0;r->w=1;
++    return 1;
++   }
++   if(storyAt&&storyScene==703&&reverse37&&finish30&&noOrbit706()&&dt-finish30>=18&&BtlSeq_GetState()==3&&storyEnemy>=0){
++    extern void BtlCharApi_GetNodePos(int,int,Vec4*);
++    Vec4 head;BtlCharApi_GetNodePos(BtlChar_Get(storyEnemy)->objId,46,&head);
++    float w=(dt-finish30)/109.f;if(w>1)w=1;w=w*w*(3-2*w);
++    float dist=45.f-18.f*w,yaw=.51f-.18f*w;
++    extern float Port_sinf(float),Port_cosf(float);
++    p->x=head.x-dist*Port_sinf(yaw);p->y=head.y+2-2.8f*w;p->z=head.z+dist*Port_cosf(yaw);p->w=1;
++    r->y=3.14159265f-yaw;r->x=-.045f+.02f*w;r->z=0;r->w=1;
++    extern int Battle_GetStage(void);
++    int seat=dt-finish30+(lane706()?0:27);if(seat>=79){
++     float t=(seat-79)/28.f;if(t>1)t=1;t=t*t*(3-2*t);
++     float u=7.f/77.f;u=u*(2-u);
++     float a=-.43f+.31f*u,d=43-26*u,b=1.26f+.9f*(1-u);
++     p->x+=t*(head.x+Port_sinf(a)*d-Port_cosf(a)*b-p->x);
++     p->y+=t*(head.y+6.f-6.8f*u-p->y);
++     p->z+=t*(head.z+Port_cosf(a)*d+Port_sinf(a)*b-p->z);
++     r->y+=t*(a+yaw);r->x+=t*(-.067f-r->x);
++     if(seat>=105)Port_Dbg3("6127 cell eye",dt-finish30,(int)((p->x-head.x)*100),(int)((p->y-head.y)*100),(int)((p->z-head.z)*100));
++    }
++    return 1;
++   }
++ static Vec4 priorP,priorR;static int stamp=-100;
++ int h=send702();
++ if(h>=0){
++  if(h==0&&stamp==dt-1){*p=priorP;*r=priorR;return 1;}
++  p->x=lane706()?(storyScene==702?-450:450):900;p->y=storyY-34;p->z=lane706()+105+(lane706()&&storyScene==702&&!frieza702?-390:0)-.12f*h+((storyScene==703||frieza702)&&h<6?(6-h)*1.28f:0.f);p->w=1;
++  r->x=0;r->y=3.14159265f;r->z=0;r->w=1;return 1;
++ }
++ int ok=coreView6127(p,r);
++ int closeCell=(!reverse37&&(storyAid>=0||storyVegeta>=0)&&dt-dfDuel>=289&&dt-dfDuel<305);
++ if(ok&&storyScene==703&&storyAt&&dfDuel&&!finish30&&(closeCell||(storyAid<0&&storyVegeta<0&&dt-dfDuel>=226&&dt-dfDuel<238))){
++   extern void BtlCharApi_GetNodePos(int,int,Vec4*);
++   Vec4 head;int who=reverse37?storyActor:storyEnemy;
++   BtlCharApi_GetNodePos(BtlChar_Get(who)->objId,46,&head);
++   float u=(dt-dfDuel-226)/12.f;
++   float side=reverse37?-1.f:1.f;
++   p->x=head.x+17-3*u;p->y=head.y+1.f;p->z=head.z+side*(6-1.f*u);p->w=1;
++   r->x=.01f;r->y=-1.5707963f-side*.34f;r->z=0;r->w=1;
++   if(closeCell){
++     float f=(dt-dfDuel-289)/16.f;
++     p->x=head.x+11-1*f;p->y=head.y-4.f;p->z=head.z+7.f-.64f*f;
++     r->y=-2.1375f;r->x=-.305f;
++   }
++   if(dt-dfDuel==237)Port_Dbg3("6127 face",who,(int)head.x,(int)(head.y-storyY),(int)head.z);
++ }
++ if(ok&&storyAt&&!finish30&&dfDuel&&(storyScene==702||storyScene==703)){
++   priorP=*p;priorR=*r;stamp=dt;
++ }
++ return ok;
++}
++static int coreView6127(Vec4 *p,Vec4 *r){
++ if((storyScene==702||storyScene==701)&&DFSceneOn()){
++   int t=dt-storyAt,h=dfDuel?dt-dfDuel:-1;
++   int n=storyScene==701?(t>=71&&t<94?t-71:-1):h>=132&&h<198?h-132:h>=68&&h<132?h-68:t>=186&&t<224?t-186:t>=92&&t<118?t-92:-1;
++   if(n>=0&&n<30){
++    extern void StgBlur_SetPasses(int,int),StgBlur_SetScale(int,float,float,float);
++    extern void StgBlur_SetColor0Rgba(int,int,int,int,int),StgBlur_SetColor1Rgba(int,int,int,int,int),StgBlur_SetColor2Rgba(int,int,int,int,int),StgBlur_SetColor3Rgba(int,int,int,int,int);
++    int k=n==0?1:122-n*100/30;
++    StgBlur_SetPasses(0,3);StgBlur_SetScale(0,3.f,2,2);
++    StgBlur_SetColor0Rgba(0,128,128,128,k/7);StgBlur_SetColor1Rgba(0,128,128,128,k/3);
++    StgBlur_SetColor2Rgba(0,128,128,128,k);StgBlur_SetColor3Rgba(0,128,128,128,k==1?0:64);
++    if(!n)Port_Dbg3("DF focus",t,h,storyScene,k);
++   }
++  }
+  if(storyAt&&storyScene==701&&BtlSeq_GetState()==3){
+  int t=dt-storyAt;
+@@ -6887,13 +7358,11 @@
+   if(age<22){
+  BtlCharApi_GetNodePos(BtlChar_Get(storyActor)->objId,46,&q);
+- float dist=66+age*2.f;
+- if(age>=15){BtlCharApi_GetNodePos(BtlChar_Get(storyEnemy)->objId,3,&q);
+- p->x=q.x+136;p->y=q.y-51;p->z=q.z+150;p->w=1;r->x=-.04f;r->y=-2.29f;r->z=.04f;r->w=1;return 1;}
+- p->x=q.x+.77f*dist;p->y=q.y-6;p->z=q.z+.64f*dist;p->w=1;
+- r->x=-.09f;r->y=-2.26f;r->z=.04f;r->w=1;return 1;}
++ float f=age/22.f;
++ p->x=q.x-45-39*f;p->y=q.y-19-15*f;p->z=q.z+139+97*f;p->w=1;
++ r->x=-.11f;r->y=2.63f+.14f*f;r->z=.015f;r->w=1;}
+  if(age<55){
+     BtlCharApi_GetNodePos(BtlChar_Get(storyActor)->objId,46,&q);
+-    float u=age/93.f;
+-    p->x=q.x+37-16*u;p->y=q.y+3;p->z=q.z-25+13*u;p->w=1;
++    float u=(age-22)/50.f;
++    p->x=q.x+34-15*u;p->y=q.y+1;p->z=q.z-20+9*u;p->w=1;
+     r->x=.095f;r->y=-.99f;r->z=.08f-.13f*u;r->w=1;return 1;
+   }
+@@ -6902,9 +7371,11 @@
+     if(part[0]==1){
+      BtlCharApi_GetNodePos(part[2],4,&q);
+-     if(age<91){
++     if(age<101){
+       Vec4 b;BtlCharApi_GetNodePos(BtlChar_Get(storyActor)->objId,46,&b);
+-      float slide=(age-55)/36.f;
+-      p->x=b.x-95+37*slide;p->y=b.y-49+23*slide;p->z=b.z+86-34*slide;p->w=1;
+-      r->x=-.31f;r->y=2.32f;r->z=.09f;r->w=1;return 1;
++      float slide=(age-55)/40.f;if(slide>1)slide=1;slide=slide*(2-slide);
++      Vec4 victim;BtlCharApi_GetNodePos(BtlChar_Get(storyEnemy)->objId,3,&victim);
++      b.x+=(victim.x-b.x)*slide;b.y+=(victim.y-b.y)*slide;b.z+=(victim.z-b.z)*slide;
++      p->x=b.x-136-153*slide;p->y=b.y-46+9*slide;p->z=b.z+121+108*slide;p->w=1;
++      r->x=-.31f+.18f*slide;r->y=2.304f;r->z=.09f-.06f*slide;r->w=1;return 1;
+      }
+      float rush=(age-91)*.1f;p->x=q.x-60+10*rush;p->y=q.y-9;p->z=q.z-80+13*rush;p->w=1;
+@@ -6917,8 +7388,33 @@
+  if(age>=165&&age<196)anchor=q;
+  if(age>=196)q=anchor;
++   if(age>=188){
++   Vec4 head,dir;extern int DFFace(int,Vec4*);extern float Port_atan2f(float,float),Port_sinf(float),Port_cosf(float);
++   int o=BtlChar_Get(storyActor)->objId;BtlCharApi_GetNodePos(o,46,&head);
++   float a=-.95f;
++   float d=124-1.1f*(age-188);
++   p->x=head.x+Port_sinf(a)*d;p->z=head.z+Port_cosf(a)*d;p->y=head.y+21;p->w=1;
++   r->x=Port_atan2f(14,d);r->y=a+3.14159265f;r->z=0;r->w=1;return 1;
++  }
++  if(age>=190){
++    float f=(age-190)/36.f;if(f>1)f=1;f=f*f*(3-2*f);
++    p->x=anchor.x+228;p->y=anchor.y;p->z=anchor.z+245;p->w=1;
++    r->x=.04f+.43f*f;r->y=3.9f;r->z=0;r->w=1;return 1;
++   }
+  if(age>=101){if(u>.32f){float z=u-.32f;u=.32f+z/(1.f+1.85f*z);}
+  if(age<227){int *part=(int*)((char*)BtlChar_Get(storyActor)+0x1330);extern void CoilAlign(int,Vec4*);if(part[0]==1)CoilAlign(part[2],&q);}
+     extern float Port_sinf(float),Port_cosf(float);
+-    float ang=2.25f+2.25f*u,dist=367-86*u;
++    float ang=2.25f+2.25f*u,dist=390-40*u;
++   if(age>=135&&age<157){
++    Vec4 face;BtlCharApi_GetNodePos(BtlChar_Get(storyEnemy)->objId,46,&face);
++    float t=(age-138)/36.f;
++    p->x=face.x-82+18*t;p->y=face.y-15+4*t;p->z=face.z+202-12*t;p->w=1;
++    r->x=-.05f;r->y=2.8f+.065f*t;r->z=-.035f;r->w=1;
++   float w=age<141?(age-135)/6.f:age>151?(157-age)/6.f:1.f;
++   w=w*w*(3-2*w);
++   float x=q.x-Port_sinf(ang)*dist,y=q.y-36+52*u,z=q.z-Port_cosf(ang)*dist;
++   p->x=x+w*(p->x-x);p->y=y+w*(p->y-y);p->z=z+w*(p->z-z);
++   r->x=w*r->x+(1-w)*(-.11f+.19f*u);r->y=w*r->y+(1-w)*ang;r->z=w*r->z+(1-w)*(.055f-.09f*u);
++   return 1;
++   }
+     p->x=q.x-Port_sinf(ang)*dist;p->y=q.y-36+52*u;p->z=q.z-Port_cosf(ang)*dist;p->w=1;
+     r->x=-.11f+.19f*u;r->y=ang;r->z=.055f-.09f*u;r->w=1;return 1;
+@@ -6929,22 +7425,19 @@
+  Vec4 head;extern void BtlCharApi_GetNodePos(int,int,Vec4*);
+  BtlCharApi_GetNodePos(BtlChar_Get(storyActor)->objId,46,&head);
+- if(t<34){
++ if(t<31){
+  Vec4 hand;BtlCharApi_GetNodePos(BtlChar_Get(storyEnemy)->objId,21,&hand);
+  Port_Dbg3("Giant21",t,hand.x-head.x,hand.y-head.y,hand.z-head.z);
+  BtlCharApi_GetNodePos(BtlChar_Get(storyEnemy)->objId,35,&hand);
+  Port_Dbg3("Giant35",t,hand.x-head.x,hand.y-head.y,hand.z-head.z);
+- if(t<17){
+- p->x=head.x-100;p->y=head.y-17;p->z=head.z+135;p->w=1;
+- r->x=-.19f;r->y=2.23f;r->z=.03f;r->w=1;return 1;}
+- p->x=head.x-27;p->y=head.y+7;p->z=head.z+64;p->w=1;
+- r->x=.08f;r->y=2.51f;r->z=.02f;r->w=1;return 1;p->w=1;
+- }
++ float f=t/31.f;float duckCam=t<14?t/14.f:t<21?1.f:(44-t)/23.f;duckCam=duckCam*duckCam*(3-2*duckCam);
++ p->x=head.x-38+31*f;p->y=head.y-29+41*duckCam;p->z=head.z+102+8*f;p->w=1;
++ r->x=-.21f;r->y=2.78f+.12f*f;r->z=.015f;r->w=1;return 1;}
+  if(t>=74){
+  float f=(t-74)/20.f;
+- p->x=head.x-16-6*f;p->y=head.y+7;p->z=head.z+68+48*f;p->w=1;
+- r->x=.1f;r->y=2.65f;r->z=-.06f;r->w=1;return 1;}
+- float u=t/94.f;
+- p->x=head.x+57-28*u;p->y=head.y-3.f-2*u;p->z=head.z-25+13*u;p->w=1;
+- r->x=-.20f;r->y=-1.19f-.05f*u;r->z=0;r->w=1;return 1;
++ p->x=head.x-78+19*f;p->y=head.y-31+10*f;p->z=head.z+245-64*f;p->w=1;
++ r->x=-.18f;r->y=2.62f+.07f*f;r->z=.015f;r->w=1;return 1;}
++ float u=(t-31)/26.f;if(u>1)u=1;u=u*u*(3-2*u);if(t>57)u-=.86f*(t-57)/17.f;
++ p->x=head.x+36-29*u;p->y=head.y-3+2*u;p->z=head.z+22-20*u;p->w=1;
++ r->x=-.13f+.07f*u;r->y=-2.04f+.18f*u;r->z=0;r->w=1;return 1;
+  if(t<27)return DFTravel(p,r,t/27.f,0,42,-14,-32,0,-53,32,-12,-12,-3,-69);
+  return DFTravel(p,r,(t-27)/66.f,0,32,-12,-12,-3,-69,19,-14,-4,-4,-78);
+@@ -6965,4 +7458,17 @@
+  p->x=v[0];p->y=storyY+v[1];p->z=v[2];p->w=1;
+  r->x=v[3];r->y=v[4];r->z=v[5];r->w=1;
++ if(!reverse37&&finish30&&dt-finish30>=95&&dt-finish30<=215){
++   int n=dt-finish30;
++   float q=(n-95)/105.f;if(q>1)q=1;
++   extern void BtlCharApi_GetNodePos(int,int,Vec4*);
++   Vec4 head;BtlCharApi_GetNodePos(BtlChar_Get(storyActor)->objId,3,&head);
++   static Vec4 stable;
++   if(n>=168&&n<=171)head=stable;else stable=head;
++   float dist=18.f+36.f*q,angle=.14f+1.18f*q*q;float settle=(n-191)/21.f;if(settle>1)settle=1;if(settle>0)dist-=9*settle*settle*(3-2*settle);
++   extern float Port_sinf(float),Port_cosf(float);
++   p->x=head.x-5;p->y=head.y-dist*Port_sinf(angle);p->z=head.z+dist*Port_cosf(angle);
++   p->w=1;r->x=-angle;r->y=3.14159265f-.12f;r->z=0;r->w=1;
++   return 1;
++  }
+  if(!reverse37&&finish30&&dt-finish30>212){
+  float a=(dt-finish30-212)/58.f;if(a>1)a=1;a=a*a*(3-2*a);
+@@ -6984,5 +7490,5 @@
+  }
+  if(finish30&&dt-finish30==0){p->x=390;p->y=storyY-20;p->z=-225;r->x=-.10f;r->y=-1.57f;r->z=0;}else if(finish30&&dt-finish30<18){int a=dt-finish30;p->x=450;p->y=storyY-34;p->z=105-2.f*(a<10?a:10);r->x=0;r->y=3.14f;r->z=0;}
+- if(finish30&&dt-finish30>=62&&dt-finish30<68){
++ if(!noOrbit706()&&finish30&&dt-finish30>=62&&dt-finish30<68){
+    p->x=18;p->y=storyY-12;p->z=-15;r->x=-.03f;r->y=-2.65f;r->z=0;
+  }
+@@ -7002,11 +7508,11 @@
+    }
+    if(h>=111&&h<132&&storyAid>=0){
+-    float t=(h-111)/21.f;p->x=-38+4*t;p->y=storyY-16+5*t;p->z=356+3*t;r->y=1.5f+.16f*t;r->x=-.1f+.06f*t;
++    float t=(h-111)/21.f;p->x=-52+6*t;p->y=storyY-20+7*t;p->z=356+2*t;r->y=1.56f+.06f*t;r->x=-.09f+.06f*t;
+    }else if(storyAid>=0&&((h>=132&&h<166)||(h>=240&&h<270&&(!impact31||dt-impact31>=22)))){
+     float t=h<166?(h-132)/34.f:(h-240)/30.f;
+-    p->x=-45+4*t;p->y=storyY-37-4*t;p->z=353-9*t;r->x=-.59f-.12f*t;r->y=1.57f-.23f*t;r->z=.06f;
++    p->x=-49+6*t;p->y=storyY-17+5*t;p->z=341-3*t;r->x=-.11f+.08f*t;r->y=1.24f-.1f*t;r->z=.024f;
+    }
+    if(h>=166&&h<205&&storyVegeta>=0){
+-    p->x=9;p->y=storyY-14;p->z=-385;r->x=-.09f;r->y=-.32f;r->z=.09f;
++    p->x=7;p->y=storyY-15;p->z=-377;r->x=-.09f;r->y=-.32f;r->z=.09f;
+    }
+    if(h>=205&&h<240&&storyVegeta>=0){
+@@ -7043,5 +7549,12 @@
+   p->x=360-2*(h-168);p->z=-20;p->y=storyY-44;r->x=-.1f;r->y=-1.55f;r->z=-.07f;
+  }
+- if(reverse37&&finish30&&send702()<0){p->x=18;p->y=storyY-13;p->z=348;r->x=0;r->y=-1.53f;r->z=0;}
++ if(reverse37&&finish30&&dt-finish30>=18){
++    Vec4 head;extern void BtlCharApi_GetNodePos(int,int,Vec4*);
++    BtlCharApi_GetNodePos(BtlChar_Get(storyEnemy)->objId,46,&head);
++    float d=45-(dt-finish30)*.17f;if(d<21)d=21;
++    p->x=head.x+d*.48f;p->y=head.y+4;p->z=head.z+d*.88f;p->w=1;
++    r->x=.04f;r->y=-2.642f;r->z=0;r->w=1;
++ }
++ if(!(reverse37&&finish30&&dt-finish30>=18))p->z+=lane706();
+  if(age%20==0)Port_Dbg3("DF30 tick phase movie frame",age,h,u,timeline[u][1]);
+  if(u%30==0)Port_Dbg3("DF movie time block frame actors",u,timeline[u][0],timeline[u][1],BtlChar_GetCount());
+@@ -7054,4 +7567,81 @@
+    r->x=-.05f;r->y=.67f;r->z=.06f; r->w=1;return 1;
+   }
++ }
++ if(storyScene==706&&DFSceneOn()){
++  extern int Battle_GetStage(void);
++  if(finish30&&noOrbit706()){
++    Vec4 head;extern void BtlCharApi_GetNodePos(int,int,Vec4*);
++    if(reverse37&&dt==finish30){
++    extern void ground6127(void*,float);
++    ground6127(BtlObj_Get(BtlChar_Get(storyEnemy)->objId),storyY);
++   }
++   BtlCharApi_GetNodePos(BtlChar_Get(reverse37?storyEnemy:storyActor)->objId,46,&head);
++    int n=dt-finish30;
++    extern float Port_sinf(float),Port_cosf(float),Port_atan2f(float,float);
++    float a=(reverse37?0.f:3.14159265f)+.37f;
++    float u=n/39.f;if(u>1)u=1;u=u*u*(3-2*u);
++    float d=40+10*(1-u);
++    p->x=head.x+Port_sinf(a)*d;p->z=head.z+Port_cosf(a)*d;p->y=head.y+6;p->w=1;
++    r->x=Port_atan2f(-1,d);r->y=a+3.14159265f;r->z=0;r->w=1;return 1;
++  }
++  int age=dt-storyAt,duel=dfDuel?dt-dfDuel:-1;
++  int vf=age>=64&&age<94,gf=age>=129&&age<164;
++  int v2=duel>=80&&duel<101,g2=duel>=118&&duel<142;
++  if(vf||gf||v2||g2){
++   int veg=vf||v2,actor=veg?storyEnemy:storyActor;
++   int time=vf?age-64:gf?age-129:v2?duel-80:duel-118;
++   float u=time/(vf?30.f:gf?35.f:v2?21.f:24.f);
++   float dist=17.f-4.f*u*(2.f-u);
++   extern void BtlCharApi_GetNodePos(int,int,Vec4*);
++   Vec4 head;
++   BtlCharApi_GetNodePos(BtlChar_Get(actor)->objId,46,&head);
++   float side=-1.f;
++   p->x=head.x+side*.95f*dist;p->z=head.z+(veg?.31f:-.31f)*dist;
++   p->y=head.y+(veg?3.f:1.6f);p->w=1;
++   r->x=veg?.17f:.015f;r->y=side*(veg?-1.886f:-1.256f);r->z=(veg?.085f:-.085f)*(1-u);r->w=1;
++   extern void StgBlur_SetPasses(int,int),StgBlur_SetScale(int,float,float,float);
++   extern void StgBlur_SetColor0Rgba(int,int,int,int,int),StgBlur_SetColor1Rgba(int,int,int,int,int),StgBlur_SetColor2Rgba(int,int,int,int,int),StgBlur_SetColor3Rgba(int,int,int,int,int);
++   int k=100*(1-u)+22;
++   StgBlur_SetPasses(0,3);StgBlur_SetScale(0,3.f,2,2);
++   StgBlur_SetColor0Rgba(0,128,128,128,k/7);StgBlur_SetColor1Rgba(0,128,128,128,k/3);
++   StgBlur_SetColor2Rgba(0,128,128,128,k);StgBlur_SetColor3Rgba(0,128,128,128,64);
++   if(!time)Port_Dbg3("DF focus",age,actor,(int)head.y,k);
++   return 1;
++  }
++ int t=dt-storyAt,h=dfDuel?dt-dfDuel:-1;
++ if(t<48){float u=t/48.f;float a=u*u*(3-2*u);return DFTravel(p,r,u,310*a,19,-8,-323,14,-144,44,32,-312,24,-131);}
++ if(t<94)return DFTravel(p,r,(t-48)/46.f,310,-23,-4,-322,13,140,-11,-11,-335,6,142);
++ if(t<164)return DFTravel(p,r,(t-94)/70.f,0,-24,-5,323,12,39,-12,-10,334,9,36);
++ if(t<183)return DFTravel(p,r,(t-164)/19.f,310,28,-17,-368,-11,-54,40,-28,-381,-18,-50);
++ if(t<199)return DFTravel(p,r,(t-183)/16.f,155,548,-25,-90,2,-90,690,-17,0,0,-90);
++ if(h<64)return DFTravel(p,r,h/64.f,155,690,-17,0,0,-90,525,-14,0,0,-90);
++ if(h<101)return DFTravel(p,r,(h-64)/37.f,310,53,-24,-367,-12,-73,37,-23,-365,-16,-70);
++ if(h<171)return DFTravel(p,r,(h-101)/70.f,0,54,-8,336,7,-75,29,-10,340,9,-71);
++ if(reverse37&&h>=171){
++   if(finish30)return DFTravel(p,r,0,0,33,-12,-319,0,-133,0,0,0,0,0);
++   if(h<209)return DFTravel(p,r,(h-171)/38.f,155,615,-32,0,3,-90,511,15,73,2,-90);
++   if(h<247)return DFTravel(p,r,(h-209)/38.f,310,48,-22,-365,-16,-70,55,-21,-361,-14,-72);
++   if(h<260)return DFTravel(p,r,(h-247)/13.f,0,75,-9,336,7,-75,96,-10,340,9,-71);
++   return DFTravel(p,r,(h-260)/29.f,35,370,-12,256,-3,-90,331,-12,295,-3,-90);
++  }
++  if(h<190)return DFTravel(p,r,(h-171)/19.f,155,615,-32,0,3,-90,520,-45,-70,4,-90);
++ if(finish30)return DFTravel(p,r,0,0,33,-12,319,0,-47,0,0,0,0,0);
++ if(h>=190&&h<205){
++     Vec4 head;extern void BtlCharApi_GetNodePos(int,int,Vec4*);
++     BtlCharApi_GetNodePos(BtlChar_Get(storyEnemy)->objId,46,&head);
++     float t=(h-190)/15.f;
++     p->x=head.x+10+5*t;p->y=head.y-1.8f;p->z=head.z+7.f+3.5f*t;p->w=1;
++     r->x=-.155f;r->y=-2.18f;r->z=-.04f*t;r->w=1;return 1;
++    }
++    float n=h-190,d=travel706(n),u=n/99.f;
++ float pull=(n-57.f)/42.f;if(pull<0)pull=0;
++ extern char *getenv(const char *);
++  int variant=1;
++  if(pull>1)pull=1;
++  float q=(n-79.f)/20.f;if(q<0)q=0;if(q>1)q=1;
++  float zoom=46+11*u+(variant?30*pull*pull*(3-2*pull):122*pull*pull);
++ float lead=variant?24*q*q*(3-2*q):n>79?(n-79)*(n-79)*.42f:0;
++ if(h==190||h==216||h==248||h==280||h==288)Port_Dbg3("DF706 cam",h,variant,(int)(zoom*100),(int)(lead*100));p->x=zoom;p->y=storyY-318-.443f*(d-lead)+(.51f+.11f*u)*zoom;p->z=lane706()-350-d+lead+(.13f+.20f*u)*zoom;p->w=1;
++ r->x=.54f;r->y=-1.5707963f;r->z=0;r->w=1;return 1;
+  }
+  if(storyAt&&storyScene>=703&&!dfDuel&&dt-storyAt>=156&&BtlSeq_GetState()==3&&dt-storyAt<196){
+@@ -7086,13 +7676,60 @@
+  }
+  if(storyScene==702){
+- if(t<62|| (t>=118&&t<164)){
+- int g=frieza702?storyEnemy:storyActor;
+- Vec4 h=BtlChar_GetPos(BtlChar_Get(g))->pos;
+- if(t<62)return DFTravel(p,r,t/62.f,storyY-h.y,h.x-20,-12,h.z-34,0,30,h.x-5,-15,h.z-46,0,6);
+- return DFTravel(p,r,(t-118)/46.f,storyY-h.y,h.x+34,-10,h.z-15,0,-66,h.x+28,-12,h.z-4,-3,-82);
+- }
+- if(t<118)return DFTravel(p,r,.62f+.38f*(t-62)/56.f,-60.5,-95.197,-56.25,-263.217,.337,-89.559,-182.958,-66.233,-271.089,9.627,-66.21);
+- if(t<164)return DFTravel(p,r,(.56f+.44f*(t-90)/74.f),-60,120.025,-61.867,229.458,2.804,67.961,195.566,-74.872,260.508,-.292,53.861);
+- if(send702()>=0&&(!frieza702||send702()>1)){int h=send702();p->x=450;p->y=storyY-34;p->z=105-2*(h<10?h:10);r->x=0;r->y=3.14159f;r->z=0;return 1;}
++ if(t>=155&&t<203){
++   int id=BtlChar_Get(frieza702?storyEnemy:storyActor)->objId;
++   Vec4 head,dir;extern void BtlCharApi_GetNodePos(int,int,Vec4*);
++   extern int DFFace(int,Vec4*);extern float Port_atan2f(float,float),Port_sinf(float),Port_cosf(float);
++   BtlCharApi_GetNodePos(id,46,&head);
++   static float eye;
++   if(t==155){
++    eye=DFFace(id,&dir)?Port_atan2f(dir.x,dir.z)+3.14159265f:(frieza702?3.14159265f:0)-2.3f;
++    Port_Dbg3("6127 gaze",t,(int)(100*eye),id,frieza702);
++   }
++   float u=(t-155)/48.f;
++   float turn=t<=167?0:(t-167)/24.f;if(turn>1)turn=1;turn=turn*turn*(3-2*turn);
++   float theta=eye-.42f+.22f*u;
++   float desired=(frieza702?3.14159265f:0)-.68f;
++   float diff=desired-theta;
++   while(diff>3.14159265f)diff-=6.2831853f;
++   while(diff< -3.14159265f)diff+=6.2831853f;
++   theta+=diff*turn;
++   float distance=12.f-4.f*u*(2-u)+5*turn;
++   p->x=head.x-distance*Port_sinf(theta);p->z=head.z-distance*Port_cosf(theta);
++   p->y=head.y+1.7f-2.65f*turn;p->w=1;
++   r->x=.18f-.235f*turn;r->y=theta;r->z=0;r->w=1;return 1;
++  }
++  if(t<164){
++   int cut=t>=46;
++   int id=(frieza702!=cut)?storyEnemy:storyActor;
++   Vec4 head;extern void BtlCharApi_GetNodePos(int,int,Vec4*);
++   BtlCharApi_GetNodePos(BtlChar_Get(id)->objId,46,&head);
++   float u=cut?(t-46)/70.f:t/46.f;if(u>1)u=1;
++   u=u*u*(3-2*u);
++   float theta=(frieza702?3.14159265f:0)+(cut?1.79f+.54f*u:t<46?-.88f-.32f*u:-2.15f-.32f*u);
++   float d=cut?9-3.1f*u:32+18*u;
++   if(cut){
++    extern int DFFace(int,Vec4*);extern float Port_atan2f(float,float);
++    Vec4 dir;
++    if(DFFace(BtlChar_Get(id)->objId,&dir))
++     theta=Port_atan2f(dir.x,dir.z)+3.14159265f-.84f+.69f*u;
++    if(t>=118){
++     float surge=(t-118)/46.f;
++     d=27+22*surge*surge;
++     theta=(frieza702?3.14159265f:0)+1.91f-.58f*surge;
++    }
++   }
++   extern float Port_sinf(float),Port_cosf(float);
++   p->x=head.x-d*Port_sinf(theta);p->z=head.z-d*Port_cosf(theta);p->y=head.y+d*(cut?-.024f:.062f);
++   if(!cut){float lead=1.f-2*u;p->y-=lead*4; p->x+=(frieza702?-1:1)*lead*12;}p->w=1;
++   r->x=cut?-.105f:.077f+.065f*u;r->y=theta;r->z=.025f*(1-u);r->w=1;return 1;
++ }
++ extern int Battle_GetStage(void);
++ if(Battle_GetStage()==8&&finish30&&dt-finish30>=12){
++   Vec4 head;extern void BtlCharApi_GetNodePos(int,int,Vec4*);
++   BtlCharApi_GetNodePos(BtlChar_Get(storyActor)->objId,46,&head);
++   p->x=head.x+28;p->y=head.y+4;p->z=head.z-32;p->w=1;
++   r->x=.025f;r->y=-.72f;r->z=0;r->w=1;return 1;
++ }
++ if(send702()>=0&&(!frieza702||send702()>1)){int h=send702();p->x=450;p->y=storyY-34;p->z=lane706()+105-2*(h<10?h:10);r->x=0;r->y=3.14159f;r->z=0;return 1;}
+  if(dfDuel&&dt-dfDuel>=198&&(!finish30||(frieza702&&send702()>=0&&send702()<2))){
+  extern void BtlCharApi_GetNodePos(int,int,Vec4*);Vec4 v;
+@@ -7104,17 +7741,39 @@
+  r->x=-.14f;r->y=a+3.14159265f;r->z=0;r->w=1;return 1;}
+  if(finish30&&dt-finish30>=35)return DFTravel(p,r,(dt-finish30-35)/15.f,0,15,-15,325,0,-31,13,-15,328,0,-31);if(finish30)return DFTravel(p,r,(dt-finish30)/50.f,0,490,-84,-336,-9,-90,425,-80,-344,-9,-90);if(t<(frieza702?180:186)){
+- float sign=frieza702?-1.f:1.f;
+- return DFTravel(p,r,(t-164)/31.f,0,21,-11,-(frieza702?326:786)*sign,0,frieza702?-41:-139,57,-16,-(frieza702?303:763)*sign,-3,frieza702?-51:-129);
++ int id=frieza702?storyEnemy:storyActor;
++ Vec4 head;extern void BtlCharApi_GetNodePos(int,int,Vec4*);
++ BtlCharApi_GetNodePos(BtlChar_Get(id)->objId,46,&head);
++ float u=(t-164)/(frieza702?16.f:22.f),d=13-7*u*(2-u);
++ extern float Port_sinf(float),Port_cosf(float);
++ float theta=(frieza702?3.14159265f:0)-2.15f-.32f*u;
++ p->x=head.x-d*Port_sinf(theta);p->z=head.z-d*Port_cosf(theta);p->y=head.y-.43f;p->w=1;
++ r->x=-.065f;r->y=theta;r->z=.02f*(1-u);r->w=1;return 1;
+  }
+  if(frieza702&&t<226){
+- Vec4 at=BtlChar_GetPos(BtlChar_Get(storyEnemy))->pos;if(t>=215){at.x=0;at.y=storyY;at.z=-350;}
++ Vec4 at=BtlChar_GetPos(BtlChar_Get(storyEnemy))->pos;at.z-=lane706();if(t>=215){at.x=0;at.y=storyY;at.z=-350;}
+  return DFTravel(p,r,(t-180)/38.f,storyY-at.y,at.x-36,-10,at.z+4,0,96,at.x-29,-12,at.z+9,-3,107);}
+  if(!frieza702&&t<232){
+  Vec4 at=BtlChar_GetPos(BtlChar_Get(storyActor))->pos;
+- return DFTravel(p,r,(t-186)/38.f,storyY-at.y,at.x+36,-10,at.z-4,0,-84,at.x+29,-12,at.z-9,-3,-73);}
++ at.z-=lane706();return DFTravel(p,r,(t-186)/38.f,storyY-at.y,at.x+36,-10,at.z-4,0,-84,at.x+29,-12,at.z-9,-3,-73);}
+  if(t<223){
+  float side=frieza702?-1.f:1.f;
+  return DFTravel(p,r,(t-195)/28.f,0,10,-16,(frieza702?354:814)*side,0,frieza702?-74:-106,9,-16,(frieza702?344:804)*side,0,frieza702?-123:-57);}
+  if(t<233)return DFTravel(p,r,(t-223)/10.f,0,48,-13,frieza702?-308:768,-1,frieza702?-131:-49,88,-18,frieza702?-275:735,-3,frieza702?-131:-49);
++ if(dfDuel){
++    int beat=dt-dfDuel;
++    if(!frieza702&&beat>=68&&beat<132)
++     return DFTravel(p,r,(beat-68)/64.f,0,49,-17,-827,-5,-67,32,-13,-818,-2,-71);
++    if(frieza702&&beat>=132&&beat<198)
++     {
++      extern void BtlCharApi_GetNodePos(int,int,Vec4*);
++      Vec4 face;
++      BtlCharApi_GetNodePos(BtlChar_Get(storyActor)->objId,46,&face);
++      float t=(beat-132)/66.f,dist=15.f-6.f*t*(2.f-t);
++      p->x=face.x+dist;p->y=face.y-dist*.26f;p->z=face.z+dist*.16f;p->w=1;
++      r->x=-.27f;r->y=-1.78f;r->z=.09f*(1.f-t);r->w=1;
++      if(beat==132||beat==188)Port_Dbg3("705 side",beat,(int)face.x,(int)face.y,(int)face.z);
++      return 1;
++     }
++   }
+  if(dfDuel&&dt-dfDuel>=68&&dt-dfDuel<132)return DFTravel(p,r,(dt-dfDuel-68)/64.f,0,65,-20,frieza702?-308:-768,-6,-123,38,-15,frieza702?-332:-792,-3,-115);
+  if(dfDuel&&dt-dfDuel>=132&&dt-dfDuel<198)return DFTravel(p,r,(dt-dfDuel-132)/66.f,0,74,-18,frieza702?300:760,-4,-56,40,-14,frieza702?324:784,-2,-57);
+@@ -7145,5 +7804,5 @@
+ float DFLength(void){extern float BtlAnim_GetLength(void*);return BtlAnim_GetLength(BtlChar_Get(dk));}
+ 
+-int DFHoldTransform(int i){if(storyAt&&storyScene==701)return 1;if(storyAt&&storyScene==703)return 1;
++int DFHoldTransform(int i){if(storyAt&&(storyScene==701||storyScene==703||storyScene==706))return 1;
+  if((unsigned)i>=16||dt<=0||BtlSeq_GetState()!=3||!localDF())return 0;
+  if(dfShot[i]&&dt<=dfFire[i]+24)return 1;
+@@ -7171,5 +7830,23 @@
+ 
+ 
++int counter706(void){return storyAt&&storyScene==706&&reverse37;}
++ int after706(void){
++  int state=BtlSeq_GetState();
++  if(noOrbit706()||!counter706()||!dfDuel||!finish30||(state!=3&&state!=4&&state!=6))return -1;
++  extern int DFResultFrame(void);
++  if(state==6)return 200;
++  return state==4?38+DFResultFrame():dt-finish30;
++ }
+ int DFPlanetFrame(void){
++   extern int Battle_GetStage(void);
++   if(noOrbit706())return 0;
++   if(storyScene==706&&storyAt&&dfDuel&&(BtlSeq_GetState()==3||BtlSeq_GetState()==4)){
++     int base=reverse37?705000:703000;
++     if(!finish30)return base;
++     extern int DFResultFrame(void);
++     int f=BtlSeq_GetState()==4?38+DFResultFrame():dt-finish30;
++     if(f>=64||f<0)return 0;
++     return base+1+f;
++   }
+  if(storyScene==702&&storyAt&&dfDuel&&(BtlSeq_GetState()==3||BtlSeq_GetState()==4)){
+  int h=finish30?dt-finish30-18:-1;
+@@ -7182,7 +7859,22 @@
+  if(storyScene<703||storyScene>704||!dfDuel||!storyAt)return 0;
+  int offset=(reverse37?704:storyScene)*1000;
++ if(reverse37&&storyScene==703&&finish30&&dt-finish30>=75){
++   extern int DFResultFrame(void);
++   if(BtlSeq_GetState()==3)return offset+58;
++   if(BtlSeq_GetState()==4){
++    int n=DFResultFrame()-52;
++    return n<0?offset+58:n<6?offset+59+n:0;
++   }
++   return 0;
++ }
+  if(storyScene==703){
+    if(!finish30||dt-finish30<18)return offset;
+-   int f=dt-finish30-18;return f<64?offset+1+f:0;
++   int f=dt-finish30-18;
++    extern int Battle_GetStage(void);
++    if(Battle_GetStage()==7&&!reverse37&&f>=0){
++     return f>=182?0:offset+1+(f<174?f*58/174:58+(f-174)*6/8);
++    }
++   extern int Battle_GetStage(void);if(Battle_GetStage()==42&&!reverse37&&f>=0)f=f>=145?64:f*64/145;
++   return f<64?offset+1+f:0;
+  }
+  if(dk!=storyActor||dead!=storyEnemy||koTick<dfDuel)return offset;
+@@ -7198,4 +7890,8 @@
+ 
+ int DF31lead(int i){
++ if(storyScene==706){int h=dt-dfDuel;
++ int l=h<130?-h/10:h<146?-13:h<186?-13+(h-146):27;
++ if(reverse37&&h>=158){int n=h-158;l=-1-n*26/54;if(l< -27)l=-27;}
++ return i==storyActor?l:-l;}
+  int h=dt-dfDuel;
+  int bias=impact31||h>=195?-6:storyAid>=0&&h>=145?0:3;
+@@ -7218,11 +7914,11 @@
+ 
+ int DFMeet37(int a,int b){
+- if(storyScene==702)return DFSceneOn()&&!dfDuel&&!finish30&&dt-storyAt>=(frieza702?227:225)&&dt-storyAt<248&&cast30(a,b);if(storyScene!=703||!DFSceneOn()||dfDuel||finish30||dt-storyAt<199||dt-storyAt>220||!cast30(a,b))return 0;
++ if(storyScene==706)return DFSceneOn()&&!dfDuel&&!finish30&&dt-storyAt>=199&&dt-storyAt<270&&cast30(a,b); if(storyScene==702)return DFSceneOn()&&!dfDuel&&!finish30&&dt-storyAt>=(frieza702?227:225)&&dt-storyAt<248&&cast30(a,b);if(storyScene!=703||!DFSceneOn()||dfDuel||finish30||dt-storyAt<199||dt-storyAt>220||!cast30(a,b))return 0;
+  Port_Dbg3("DF37 meet",dt,a,b,dt-storyAt);return 1;
+ }
+ 
+ int DFTest37(int i,int n,int type,int z) {
+- if(storyScene==702&&DFSceneOn()&&!dfDuel&&!finish30&&dt-storyAt>=185&&dt-storyAt<270&&(i==storyActor||i==storyEnemy)){
+- Port_Dbg3("Namek launch",dt-storyAt,i,n*100+type,z);return dt-storyAt>=(frieza702?227:225)&&type==1;}
++ if((storyScene==702||storyScene==706)&&DFSceneOn()&&!dfDuel&&!finish30&&dt-storyAt>=185&&dt-storyAt<270&&(i==storyActor||i==storyEnemy)){
++ Port_Dbg3("Namek launch",dt-storyAt,i,n*100+type,z);return dt-storyAt>=(storyScene==706?199:frieza702?227:225)&&type==1;}
+  if(storyScene==703&&DFSceneOn()&&!dfDuel&&!finish30&&dt-storyAt>=186&&dt-storyAt<222&&(i==storyActor||i==storyEnemy)){
+  Port_Dbg3("DF37 launch",dt-storyAt,i,n*100+type,z);return dt-storyAt>=199;
+@@ -7231,5 +7927,5 @@
+ }
+ 
+-int DFPairFree37(int i){if(storyScene==702)return DFSceneOn()&&dt-storyAt>=160&&dt-storyAt<260&&(i==storyActor||i==storyEnemy);return storyScene==703&&DFSceneOn()&&!finish30&&dt-storyAt>=130&&dt-storyAt<235&&(i==storyActor||i==storyEnemy);}
++int DFPairFree37(int i){if(storyScene==702||storyScene==706)return DFSceneOn()&&dt-storyAt>=160&&dt-storyAt<260&&(i==storyActor||i==storyEnemy);return storyScene==703&&DFSceneOn()&&!finish30&&dt-storyAt>=130&&dt-storyAt<235&&(i==storyActor||i==storyEnemy);}
+ 
+ int DF38CleanView(void){
+@@ -7254,6 +7950,13 @@
+ // wrapOnly701
+ int wrapOnly701(void *obj){
++ if(storyScene==701&&storyAt&&dragonStart&&dt-dragonStart>=188&&BtlSeq_GetState()==3){
++    int *part=(int*)((char*)BtlChar_Get(storyActor)+0x1330);
++    if(part[0]==1&&obj==BtlObj_Get(part[2]))return 1;
++   }
++   if(storyScene==701&&storyAt&&dragonStart&&dt-dragonStart>=188&&storyEnemy>=0&&BtlSeq_GetState()==3&&obj==BtlObj_Get(BtlChar_Get(storyEnemy)->objId))return 1;
+  extern void *BtlObj_Get(int);
+- return DragonLight()>=56&&storyActor>=0&&obj==BtlObj_Get(BtlChar_Get(storyActor)->objId);
++ int age=DragonLight();
++ if(age>=188&&storyEnemy>=0&&obj==BtlObj_Get(BtlChar_Get(storyEnemy)->objId))return 1;
++ return age>=56&&age<188&&storyActor>=0&&obj==BtlObj_Get(BtlChar_Get(storyActor)->objId);
+ }
+ int Freezer702(void){return frieza702&&storyScene==702;}
+@@ -7272,5 +7975,15 @@
+  return dt-storyAt+(frieza702&&dt-storyAt>=164?6:0);
+ }
+-int GoldTime702(void){
++int dfWrist(int obj){
++    int t=dt-storyAt+(frieza702?6:0);
++    return storyScene==702&&DFSceneOn()&&t>=192&&t<224&&storyEnemy>=0&&storyActor>=0&&BtlChar_Get(frieza702?storyEnemy:storyActor)->objId==obj;
++   }
++   int wristGlow702(int obj){
++    if(!storyAt||storyScene!=702||storyEnemy<0||storyActor<0||!DFSceneOn())return 0;
++    int t=dt-storyAt+(frieza702?6:0);
++    if(t<192||t>=225||BtlChar_Get(frieza702?storyEnemy:storyActor)->objId!=obj)return 0;
++    return t-191;
++   }
++   int GoldTime702(void){return 0;
+  int t=dt-storyAt+(frieza702?6:0);
+  return storyAt&&storyScene==702&&storyEnemy>=0&&storyActor>=0&&BtlSeq_GetState()==3&&t>=197&&t<227?t-196:0;
+@@ -7285,4 +7998,151 @@
+ }
+ 
++int burst706(void){return storyAt&&storyScene==706&&dfDuel&&!finish30&&BtlSeq_GetState()==3?dt-dfDuel:-1;}
++int beam706(void){return burst706()>=123?BtlChar_Get(storyActor)->objId:-1;}
++
++int DF702Audible(int owner){
++ return liveDFaudio()&&(owner==storyActor||owner==storyEnemy);
++}
++int DFGoneSound(int owner,int kind,int id){
++ if(storyAt&&storyScene==706&&finish30&&dt>=finish30&&dt-finish30<70&&kind>=0&&kind<4&&id==27)return 1;
++ if(storyAt&&finish30&&dt>=finish30&&dt-finish30<300&&(BtlSeq_GetState()==3||BtlSeq_GetState()==4)){
++   int n=dt-finish30;
++   if((kind==0&&((storyScene>=702&&storyScene<=706&&id==32)||(storyScene==706&&id==31)))||
++      (storyScene==703&&((kind==0&&id==31)||(kind>=1&&kind<4&&id==27))&&(reverse37||n<175))){
++     Port_Dbg3("DF cut noise",owner,kind,id,n);return 1;
++   }
++ }
++ if(kind==4&&id==0x8d31)return storyScene==706&&reverse37&&storyAt;
++ if(!storyAt||storyScene<701||storyScene>706||owner!=(reverse37?storyActor:storyEnemy))return 0;
++ if(storyScene==701){if(!dragonCut||dt-dragonCut<50)return 0;}else if(!finish30||dt<finish30)return 0;
++ if(BtlSeq_GetState()==3&&BtlChar_GetCount()>2&&storyFired==2&&aliveDF(owner))return 0;
++ Port_Dbg3("706 gone",owner,kind,id,dt);return 1;
++}
++
++extern int __real_Port_ModHudProject(int,Vec4*,int*,int*);
++int __wrap_Port_ModHudProject(int q,Vec4*p,int*x,int*y){
++ if(storyScene==701&&DFSceneOn()&&dragonStart&&dt-dragonStart>=18)return 0;
++ return __real_Port_ModHudProject(q,p,x,y);
++}
++
++void Anchor705(int lead,int clock){
++ extern int Battle_GetStage(void);
++ if(!frieza702||Battle_GetStage()!=3||lead<0)return;
++ Vec4 *p=&BtlChar_GetPos(BtlChar_Get(lead))->pos;
++ if(clock%25==0)Port_Dbg3("DF705 root",clock,(int)p->x,(int)p->y,(int)p->z);
++
++}
++int incoming702(float *x,float *y,float *k){
++ if(storyScene!=702||!DFSceneOn())return 0;
++ int t=dt-storyAt;if(t<132||t>=166)return 0;
++ extern int Port_ModHudProjectFine(int,Vec4*,int*,int*);
++ extern void BtlCharApi_GetNodePos(int,int,Vec4*);
++ Vec4 p;int u,v;
++ BtlCharApi_GetNodePos(BtlChar_Get(frieza702?storyEnemy:storyActor)->objId,46,&p);
++ float a=(t-132)/34.f,gap=(frieza702?-1:1)*(7+18*(1-a)*(1-a));
++ p.x-=gap*.6f;p.z-=gap*.8f;p.y+=1;p.w=1;
++ if(!Port_ModHudProjectFine(0,&p,&u,&v))return 0;
++ extern int Battle_GetStage(void);*x=u/8192.f-((frieza702||Battle_GetStage()==2)&&t>=155?.34f:0);*y=v/7168.f;*k=a;
++ return 1;
++}
++
++int localWin6127(void){return storyScene==706&&reverse37&&noOrbit706();}
++
++int recoil6127(void *p){int n=air706();return n>=0&&BtlObj_Get(BtlChar_Get(storyEnemy)->objId)==p?n:-1;}
++
++extern int __real_Snd_PlaySeEx(unsigned int,int,int,int,int);
++int __wrap_Snd_PlaySeEx(unsigned int mask,int id,int vol,int pan,int pitch){
++ extern int Results6127(void),Battle_GetStage(void);
++ extern int DFActive(void);
++   if(mask==8&&id==10&&Battle_GetStage()==15&&(DFSceneOn()||DFActive())){
++    vol=vol*18/100;
++    Port_Dbg3("6127 storm",id,vol,dt,BtlSeq_GetState());
++   }
++   if(mask==8&&id==10&&Battle_GetStage()==3&&(Results6127()||(storyAt&&storyScene==702&&BtlSeq_GetState()==3))){
++  Port_Dbg3("6127 stage burst skipped",mask,id,dt,BtlSeq_GetState());return -1;
++ }
++ if(mask==4&&id==22&&DFSceneOn()&&!dfDuel&&((storyScene==702&&dt-storyAt>=67&&dt-storyAt<155)||(storyScene==706&&dt-storyAt>=48&&dt-storyAt<164))){
++    vol=vol*46/100;Port_Dbg3("6127 charge loop",dt-storyAt,id,vol,pan);
++   }
++   return __real_Snd_PlaySeEx(mask,id,vol,pan,pitch);
++}
++int hue6127(void){return storyScene==702?(frieza702?1:2):storyScene==703&&!reverse37?3:0;}
++int impactTime6127(void){
++ if(!storyAt||BtlSeq_GetState()!=3)return -1000;
++ if(storyScene==703){
++  if(finish30)return dt-finish30;
++  if(dfDuel&&storyVegeta>=0&&dt-dfDuel>=181&&dt-dfDuel<223)return -400+dt-dfDuel-181;
++ }
++ if(storyScene!=702)return -1000;
++ if(finish30)return dt-finish30;
++ 
++ if(!dfDuel&&dt-storyAt>=141&&dt-storyAt<221)return -200+dt-storyAt-141;
++ return -1000;
++}
++
++int progress6127(void){return finish30?dt-finish30-18:-1;}
++
++int fist6127(void*obj){
++ int h=DragonLight();
++ return h>=186&&storyActor>=0&&BtlObj_Get(BtlChar_Get(storyActor)->objId)==obj?h-186:-1;
++}
++int gohan6127(void*obj){
++ if(storyScene==703&&!reverse37&&finish30&&BtlSeq_GetState()==3&&storyActor>=0&&BtlObj_Get(BtlChar_Get(storyActor)->objId)==obj)return dt-finish30;
++ return -1;
++}
++int purple6127(int o){
++ return storyScene==702&&DFSceneOn()&&!dfDuel&&BtlChar_Get(frieza702?storyActor:storyEnemy)->objId==o;
++}
++
++int sceneMouth6127(void*obj,int *tick){
++ if(!DFSceneOn()||storyActor<0)return 0;
++ int a=obj==BtlObj_Get(BtlChar_Get(storyActor)->objId);
++ if(storyScene==703&&!reverse37&&a&&finish30){*tick=dt-finish30-208;return 34237;}
++ if(storyScene==706&&dfDuel&&!finish30){
++   int n=dt-dfDuel;
++   if(!reverse37&&n>=190&&n<219&&storyEnemy>=0&&obj==BtlObj_Get(BtlChar_Get(storyEnemy)->objId)){
++    *tick=n-190;return 70625;
++   }
++   if(a&&n>=98){*tick=n-100;return 32859;}
++   if(reverse37&&storyEnemy>=0&&obj==BtlObj_Get(BtlChar_Get(storyEnemy)->objId)&&n>=256){*tick=n-258;return 35726;}
++ }
++ return 0;
++}
++
++void lock704(int i,int n){
++ extern int Battle_GetStage(void);
++ if(Battle_GetStage()!=15||i<0)return;
++ BtlFlagPose *p=BtlChar_GetPos(BtlChar_Get(i));
++ p->pos=(Vec4){-15.46f,0.f,19.89f,1.f};
++}
++
++int flight6127(int id){return storyScene==702&&DFSceneOn()&&!dfDuel&&BtlChar_Get(frieza702?storyEnemy:storyActor)->objId==id?dt-storyAt:-1;}
++
++int settleG6127(void *p){
++   if(storyScene!=706||reverse37||!finish30||!noOrbit706()||!DFSceneOn()||storyActor<0||BtlObj_Get(BtlChar_Get(storyActor)->objId)!=p)return -1;
++   return dt-finish30;
++  }
++  int settleV6127(void *p){
++   if(storyScene!=706||!reverse37||!dfDuel||!noOrbit706()||!DFSceneOn()||storyEnemy<0||BtlObj_Get(BtlChar_Get(storyEnemy)->objId)!=p)return -1;
++   if(!finish30)return dt-dfDuel>=286?0:-1;
++   return 1+dt-finish30;
++  }
++
++int sample52_6127(void *p){
++    if(!DFSceneOn()||storyScene!=701||storyActor<0||p!=BtlObj_Get(BtlChar_Get(storyActor)->objId))return -1;
++    if(dragonStart)return 1000+dt-dragonStart;
++    int n=dt-storyAt;
++    return n==0|| (n>0&&n<=12&&DFAnim(storyActor)==52)?n:-1;
++   }
++
++int wind3_6127(void){return storyScene==702&&storyAt&&dt>=storyAt-24&&BtlSeq_GetState()==3;}
++
++int cellLanding6127(void*p){
++   extern int Battle_GetStage(void);
++   if(!DFSceneOn()||storyScene!=703||!reverse37||!finish30||!noOrbit706()||storyEnemy<0||p!=BtlObj_Get(BtlChar_Get(storyEnemy)->objId))return -1;
++   return dt-finish30+(lane706()?0:27);
++  }
++
++int localNamek6127(void){return storyScene==702&&noOrbit706();}
+ static int PlayerRosterCount(void){
+  extern int BulmaGuest(int);

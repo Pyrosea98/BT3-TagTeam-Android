@@ -1,0 +1,60 @@
+--- ARM/plat_fighters.c
++++ MN/plat_fighters.c
+@@ -749,6 +749,7 @@
+   case 677:return "Vegetto (AF)";
+   case 678:return "Vegetto (AF) SSJ4";
+   case 679:return "Vegetto (AF) SSJ5";
++ case 680:return "Vegeta Black";case 681:return "Vegeta Black Ros\303\251";
+  }
+ 
+     if(chara==329)return "Bardock Super Saiyajin Dios";
+@@ -827,13 +828,13 @@
+         return "Vegetto GT"; /* the separated Vegetto costume 2/internal 1 */
+     }
+     if (chara == 216) {
+-        return "Gokhan Super Saiyajin";
++        return Port_Setting("mod_language",1)==1 ? "Gokhan Super Saiyajin" : "Gokhan Super Saiyan";
+     }
+     if (chara == 218) {
+-        return "Gokhan Super Saiyajin 2";
++        return Port_Setting("mod_language",1)==1 ? "Gokhan Super Saiyajin 3" : "Gokhan Super Saiyan 3";
+     }
+     if (chara == 219) {
+-        return "Gokhan Super Saiyajin 3";
++        return Port_Setting("mod_language",1)==1 ? "Gokhan Definitivo" : "Ultimate Gokhan";
+     }
+     if (chara == 220) {
+         return "Vegetto GT Super Saiyajin";
+@@ -1119,6 +1120,7 @@
+ }
+ 
+ static long long chara_power_value(int chara, int costume) {
++ if(chara==680||chara==681)return chara_power_value(chara==680?426:357,0);
+     switch (chara) {
+     case 641: return 1000000000LL; /* Goku (AF) */
+     case 642: return 50000000000LL; /* Goku (AF) SSJ */
+@@ -1980,9 +1982,11 @@
+                     if(raw<0||raw==255)continue;nm=Port_CharaName(target);glyph=j==4||p[0xac]==j?"Ｒ３":dirs[j];
+                     if(!nm[0]||cost>9)continue;
+                     at+=skill_emit_entry(out+at,cap-at-2,0,cost,nm);out[at++]='\n';
+-                    at+=skill_name_units(out+at,cap-at-2,"!F%0Transformación: ");at+=skill_name_units(out+at,cap-at-2,nm);out[at++]='\n';
++                    at+=skill_name_units(out+at,cap-at-2,(target==214 && (chara==216||chara==218||chara==219))
++                      ? (Port_Setting("mod_language",1)==1?"!F%0Volver a la base - ":"!F%0Return to base - ")
++                      : (Port_Setting("mod_language",1)==1?"!F%0Transformación: ":"!F%0Transformation: "));at+=skill_name_units(out+at,cap-at-2,nm);out[at++]='\n';
+                     at+=skill_name_units(out+at,cap-at-2,"!D#<PAD=");at+=skill_name_units(out+at,cap-at-2,glyph);out[at++]='>';out[at++]='\n';
+-                    if(j<4&&p[0xa4+j]==3){at+=skill_name_units(out+at,cap-at-2,"!D#Requiere luna llena.");out[at++]='\n';}
++                    if(j<4&&p[0xa4+j]==3){at+=skill_name_units(out+at,cap-at-2,Port_Setting("mod_language",1)==1?"!D#Requiere luna llena.":"!D#Requires a full moon.");out[at++]='\n';}
+                 }
+             }else
+             for (j = transOnPage; j < liveTrans && at + 1024 < cap; j++) {
+@@ -2309,6 +2313,10 @@
+ /* Overwrite one line of an unpacked text section (the select's name table) with a name. The line keeps its
+    BOM and offset; the new text must fit where the old one was (UTF-16 units). */
+ void Port_TextPatch(void *section, int line, const char *utf8) {
++    if (utf8 && ((line==216 && !strcmp(utf8,"Gokhan Super Saiyajin")) ||
++                 (line==218 && !strcmp(utf8,"Gokhan Super Saiyajin 2")) ||
++                 (line==219 && !strcmp(utf8,"Gokhan Super Saiyajin 3"))))
++        utf8=Port_CharaName(line);
+     unsigned char *p = (unsigned char *)section;
+     unsigned int first, off, next = 0, lines, i;
+     unsigned short *s;

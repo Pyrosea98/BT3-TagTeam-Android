@@ -1,0 +1,23 @@
+--- A9C1BAD6/gs_draw.c
++++ arm-height/gs_draw.c
+@@ -6232,13 +6232,14 @@
+ int __wrap_Port_TerrainImpact(void*event){return bounded_impact(event,0);}
+ int __wrap_Port_TerrainImpactVisual(void*event){return bounded_impact(event,1);}
+ 
+-extern void __real_Port_GroundChargeTouch(int,void*,void*,int,float,int,long long);
+-extern void *BtlChar_Get(int);
+-extern void *BtlMember_GetActive(void*);
+-void __wrap_Port_GroundChargeTouch(int i,void*p,void*n,int on,float h,int stage,long long power){
++/* battle_btl_char_fx and battle_eft_a use soft-float: height=w4, stage=w5, power=x6. */
++extern void __real_Port_GroundChargeTouch(int,uint32_t,uint32_t,int,uint32_t,int,long long);
++extern uint32_t BtlChar_Get(int);
++extern uint32_t BtlMember_GetActive(uint32_t);
++void __wrap_Port_GroundChargeTouch(int i,uint32_t p,uint32_t n,int on,uint32_t h,int stage,long long power){
+  if(on && power==0 && (unsigned)i<10){
+-  void* chr=BtlChar_Get(i);
+-  void* member=chr?BtlMember_GetActive(chr):NULL;
++  uint32_t chr=BtlChar_Get(i);
++  void* member=chr?(void*)(uintptr_t)BtlMember_GetActive(chr):NULL;
+   if(member){
+    int id;memcpy(&id,member,sizeof(id));
+    /* Audited FX14 roster, Jiren / Jiren full power. Only missing labels.

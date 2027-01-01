@@ -1,0 +1,10 @@
+--- 
++++ 
+@@ -1730,6 +1730,7 @@
+ 
+ /* Stores a position in a task (the hit pass reports the contact point with it). */
+ void BtlTask_SetPos(BtlTask *task, EftAeVec pos) {
++    if (!task) return;
+     Vec4_Copy(&task->pos, (Vec4 *)&pos);
+ }
+ 

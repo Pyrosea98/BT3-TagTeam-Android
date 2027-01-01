@@ -1,0 +1,32 @@
+--- 
++++ 
+@@ -1659,7 +1659,12 @@
+     ImVec2 origin = gUiPictureOrigin;
+ 
+     int frontCommand, backCommand;
++    static void ensureDrawing(ImDrawList *list) {
++        if (list->CmdBuffer.empty() || list->CmdBuffer.back().UserCallback)
++            list->AddDrawCmd();
++    }
+     int beginLayer(ImDrawList *list) {
++        ensureDrawing(list);
+         // ImGui culls glyphs against this rectangle before generating vertices.
+         list->PushClipRect(ImVec2(0, 0), ImGui::GetIO().DisplaySize, false);
+         list->AddDrawCmd();
+@@ -1667,6 +1672,7 @@
+     }
+     void moveClip(ImDrawList *list, int start) {
+         for (int i = start; i < list->CmdBuffer.Size; ++i) {
++            if (list->CmdBuffer[i].UserCallback) continue;
+             ImVec4 &clip = list->CmdBuffer[i].ClipRect;
+             clip.x += origin.x;
+             clip.z += origin.x;
+@@ -1685,6 +1691,8 @@
+             back->VtxBuffer[i].pos.x += origin.x;
+             back->VtxBuffer[i].pos.y += origin.y;
+         }
++        ensureDrawing(front);
++        ensureDrawing(back);
+         front->PopClipRect();
+         back->PopClipRect();
+     }

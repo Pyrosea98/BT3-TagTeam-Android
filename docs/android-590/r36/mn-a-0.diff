@@ -1,0 +1,14 @@
+--- 
++++ 
+@@ -68,6 +68,11 @@
+   if(stock>=0)chara=stock;
+   else if(chara<0||chara>160)chara=0;
+  }
++ if(chara<0||chara>160){
++    mapped=Port_Beta8MemberFileId(chara,side);
++    if(mapped>=0)return mapped;
++    chara=0;
++ }
+  return chara*2+side+BTL_FILE_CHARA_DATA;
+ }
+ extern int Port_ExtraSetup(int mode, int members0, int members1, int split, int replay, int script);

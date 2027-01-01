@@ -27,6 +27,12 @@ class TagTeamV05Update(private val paths: GamePaths) {
     /** The version of the game data: what this update's receipt says, else the v0.4.1 import's. */
     fun dataVersion(): String = runCatching { org.json.JSONObject(receipt.readText()).optString("version") }.getOrNull()?.takeIf { it.isNotEmpty() } ?: "0.4.1"
 
+    fun installedDisplayVersion(profile: String, updatedAt: Long): String {
+        val base = dataVersion()
+        val stamp = File(paths.gameData, ".esencia-private")
+        val applied = runCatching { stamp.readText() }.getOrNull()
+        return if (base == VERSION && applied == "$updatedAt/$profile") "0.5.alpha.esencia" else base
+    }
     /** The Tag Team import is there and its data is not this update's version yet. */
     fun needed(): Boolean = File(paths.gameData, "import-receipt.json").isFile && dataVersion() != VERSION
 

@@ -1,0 +1,13 @@
+--- 859A9CFF/eft_det_b.c
++++ apoyo/eft_det_b.c
+@@ -1105,6 +1105,10 @@
+         if(!inside && !low)continue;
+         float clearance=c->depth*.14f+2.f;
+         if(clearance<5.f)clearance=5.f;
++        if(c->depth>8.f){
++            float floor=inside?TD_Depth(c,eye->x,eye->z):0.f;
++            clearance=3.f-floor;
++        }
+         float amount=dy+clearance;
+         if(amount>lift)lift=amount;
+     }

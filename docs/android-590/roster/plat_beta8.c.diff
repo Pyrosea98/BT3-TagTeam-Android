@@ -1,0 +1,89 @@
+--- ARM/plat_beta8.c
++++ MN/plat_beta8.c
+@@ -409,6 +409,7 @@
+ int Port_Beta8FileId(int chara, int costume, int damaged, int kind) {
+  if(afNew(chara)||(chara==194&&costume==1)){
+   if(!afReady(chara)||(costume!=(chara==194)&&!(chara==657&&costume==1&&afReady(194)))||kind<0||kind>2)return -1;
++  if(chara==680||chara==681)return kind?Port_Beta8FileId(chara==680?533:365,0,0,kind):0x43000000+afEntry(chara);
+   return 0x43000000+afEntry(chara)+(kind?kind+1:!!damaged);
+  }
+ 
+@@ -703,6 +704,7 @@
+     return 0;
+ }
+ int Port_Beta8VoiceFileId(int chara,int language){
++ if((chara==680||chara==681)&&!Port_IsBeta25())chara=afDonor(chara);
+ if(Port_IsBeta25())return Port_Beta25FileId(chara,0,0,6);
+  if(chara==449||chara==450||chara==431||chara==432||chara==433||chara==384)return -1;
+  if(chara>=330&&chara<=417)return Port_Beta25FileIdDirect(chara-330+165,0,0,6);
+@@ -736,6 +738,8 @@
+ int Port_Beta8CharacterForModel(int id){
+  if(Port_IsBeta25())return -1;
+  if((unsigned)id==0x43001A90u||(unsigned)id==0x43001A91u)return 301;
++ if(id==0x43000000+30545)return 680;
++ if(id==0x43000000+30551)return 681;
+  int i;uint32_t transport;if(((uint32_t)id&0xf0000000u)!=0x40000000u)return -1;
+  transport=(uint32_t)id&0x0fffffffu;load_map();
+  for(i=0;i<B8_MODEL_OVERRIDE_COUNT;i++)if(sModelOverrides[i].model==transport||(sModelOverrides[i].damagedModel&&sModelOverrides[i].damagedModel==transport))return sModelOverrides[i].id;
+@@ -917,6 +921,7 @@
+ }
+ 
+ int Port_Beta8SizeClass(int chara,int costume){
++ if(chara==680||chara==681)chara=afDonor(chara);
+  if(Port_IsBeta25())return -1;
+  int requested=chara;
+  b8_profile_route(&chara,&costume);
+@@ -1476,9 +1481,9 @@
+     { 245, { 255, 255, 255, 213 } },
+     { 247, { 255, 255, 255, 255 } },
+     { 214, { 216, 218, 219, 255 } },
+-    { 216, { 218, 219, 214, 255 } },
+-    { 218, { 219, 214, 255, 255 } },
+-    { 219, { 214, 255, 255, 255 } },
++    { 216, { 218, 219, 255, 214 } },
++    { 218, { 219, 255, 255, 214 } },
++    { 219, { 255, 255, 255, 214 } },
+     { 215, { 220, 221, 222, 223 } },
+     { 220, { 221, 222, 215, 255 } },
+     { 221, { 222, 223, 223, 215 } },
+@@ -1558,9 +1563,9 @@
+  {239,{0,0,0,1},{2,0,0,1},{255,255,255,255}},
+  {241,{0,0,0,1},{0,0,0,1},{255,255,255,255}},
+  {214,{0,0,0,0},{2,2,2,1},{255,255,255,255}},
+- {216,{0,0,1,0},{2,2,1,1},{255,255,255,255}},
+- {218,{0,1,0,0},{2,1,1,1},{255,255,255,255}},
+- {219,{1,0,0,0},{1,1,1,1},{255,255,255,255}},
++ {216,{0,0,0,1},{2,2,0,1},{255,255,255,255}},
++ {218,{0,0,0,1},{2,0,0,1},{255,255,255,255}},
++ {219,{0,0,0,1},{0,0,0,1},{255,255,255,255}},
+  {215,{0,0,0,0},{2,2,2,2},{255,255,255,255}},
+  {220,{0,0,1,0},{2,2,1,1},{255,255,255,255}},
+  {221,{0,0,0,1},{2,2,2,1},{255,255,255,255}},
+@@ -1602,7 +1607,7 @@
+             }}
+         }
+         if(chara==224||chara==234){p[0]=1;p[3]=5;p[0xAD]=0;}else p[3]=0;
+-        p[0xAC] = (unsigned char)((chara==59||chara==54||chara==230||chara==241||chara==244||chara==245||chara==247)?255:0);
++        p[0xAC] = (unsigned char)((chara==219||chara==59||chara==54||chara==230||chara==241||chara==244||chara==245||chara==247)?255:0);
+         if((chara>=291&&chara<=299)||chara==95||chara==97){
+             p[0xAC]=(chara>=291&&chara<=294)?255:0;
+             for(j=0;j<4;j++){int t=sFormParams[i].target[j];p[0x9c+j]=(t!=255&&j!=3)?1:0;p[0xa0+j]=j==3?1:0;p[0xa4+j]=j==3?1:2;p[0xa8+j]=255;}
+@@ -1945,6 +1950,10 @@
+  unsigned i;if(!rows||count<0||count>4096)return;
+  for(i=0;i<sizeof(sRound2Stats)/sizeof(sRound2Stats[0]);i++)if(sRound2Stats[i].id<count)
+  memcpy((unsigned char*)rows+sRound2Stats[i].id*16,sRound2Stats[i].row,16);
++ if(count>681){
++  memcpy((unsigned char*)rows+680*16,(unsigned char*)rows+426*16,16);
++  memcpy((unsigned char*)rows+681*16,(unsigned char*)rows+357*16,16);
++ }
+ }
+ int Port_Beta8EffectTier(int chara){
+  if(Port_IsBeta25())return 0;
+@@ -2657,6 +2666,7 @@
+  if(logical==657)outfit=0;
+ 
+  int c=logical,k=outfit,i;const B8Alias*a;
++ if(logical==680||logical==681){c=afDonor(logical);k=0;}
+  if(logical>=330&&logical<=417)c=3;
+  else if(mt_find(logical)!=NULL){c=mt_find(logical)->voiceDonor;if(k>=4)k=0;}
+  else if(sx_find(logical)!=NULL){c=sx_find(logical)->voiceDonor;if(k>=4)k=0;}

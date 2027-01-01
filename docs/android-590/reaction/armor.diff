@@ -1,0 +1,68 @@
+--- MN/battle_btl_char_hit.i
++++ NY/battle_btl_char_hit.i
+@@ -69,11 +69,7 @@
+ }
+ static int PA_Tier(long long attacker,long long defender){
+  if(attacker<=0||defender<=0)return 0;
+- if(attacker<=defender/40)return 4;
+- if(attacker<=defender/15)return 3;
+- if(PA_Outclassed(attacker,defender))return 2;
+- if((attacker<=defender/5*2+(defender%5)*2/5))return 1;
+- return 0;
++ return attacker<=defender/50?2:PA_Outclassed(attacker,defender)?1:0;
+ }
+ 
+ enum { PA_ZERO_DEFAULT = 70, PA_PHYSICAL_DEFAULT = 80 };
+@@ -237,6 +233,10 @@
+ }
+ # 6 "./src/battle/btl_char_hit.c" 2
+ int Port_PowerArmorTier(int,int);
++extern int Port_PercentArmorActive(void),Port_DragonPowerTier(int,int);
++static int nyClassicArmor(int by,int at){
++ return !Port_PercentArmorActive() && Port_DragonPowerTier(by,at)<0;
++}
+ 
+ # 1 "port/include/mod_damage_safe.h" 1
+ 
+@@ -684,7 +684,8 @@
+         break;
+     }
+ 
+-    {s32 id=BtlAtk_GetId(atk);if(id!=0x55&&id!=0x56&&Port_PowerArmorTier(atk->player,def->player)>=3){def->react.reaction=2;def->react.unk38=3;return;}}
++    {s32 id=BtlAtk_GetId(atk);int t=Port_PowerArmorTier(atk->player,def->player);
++     if(t>=2&&(nyClassicArmor(atk->player,def->player)||(id!=0x55&&id!=0x56&&t>=3))){def->react.reaction=2;def->react.unk38=3;return;}}
+ 
+     scale = 0x800000p-23f;
+     switch (result) {
+@@ -892,9 +893,7 @@
+  eraA=Port_StoryActorPower(by,a->chara);eraD=Port_StoryActorPower(at,d->chara);if(eraA>0)ap=eraA;if(eraD>0)dp=eraD;
+  {extern int Port_BattleScaleMode(void);int mode=Port_BattleScaleMode();if(mode<2)return 0;}
+  {
+-  int t = PA_Tier(ap, dp);
+-  if ((d->chara == 540 || d->chara == 541) && t < 4 && ap <= dp * 2) t++;
+-  return t;
++  return PA_Tier(ap,dp);
+  }
+ }
+ int Port_Case07PowerTier(int source, int target) {
+@@ -1901,7 +1900,8 @@
+     }
+ 
+ 
+-    if (Port_PowerArmorTier(atk->player, atk->status.target) >= 2) {
++    int nyTier=Port_PowerArmorTier(atk->player, atk->status.target);
++    if(nyTier>=2||(nyTier==1&&nyClassicArmor(atk->player,atk->status.target))){
+         return;
+     }
+ 
+@@ -2091,7 +2091,9 @@
+     if ((af & 4) && kind != 0x55 && kind != 0x56) {
+      int tier=Port_PowerArmorTier(atk->player,def->player);
+      int phys=PA_Physical(kind,BtlAct_GetCurrent(atk),react);
+-     if(tier>=4||(tier>=2&&phys)||(tier==1&&!launch&&phys)){react=2;launch=0;drain=0;def->react.back=back;}
++     if(tier>0&&(nyClassicArmor(atk->player,def->player)
++        ? (tier>=2||(tier==1&&phys))
++        : (tier>=4||(tier>=2&&phys)||(tier==1&&!launch&&phys)))){react=2;launch=0;drain=0;def->react.back=back;}
+     }
+ 
+     def->react.reaction = react;

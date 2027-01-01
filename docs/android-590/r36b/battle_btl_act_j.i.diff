@@ -1,0 +1,118 @@
+--- 
++++ 
+@@ -5470,7 +5470,7 @@
+  int ownHpMax,ownHp,enemyHp,need,jump,best=-1,bestTier=0,bestCost=0,bestDest=0;
+  int haveFamily=0,haveAny=0,outclassed=0,urgent=0;
+  long long ownPow,enemyPow,bestPow=0;
+- if(who<0||who>=16||!ct_gate()||Port_TargetHuman(who)||ct_read(c,0x1278)!=1||Port_ClashActorBusy(who))return -1;
++ if(who<0||who>=16||!ct_gate()||Port_TargetHuman(who)||ct_read(c,0x1278)!=1||Port_ClashActorBusy(who))return -1;{extern int DFHoldTransform(int);if(DFHoldTransform(who))return -1;}
+  scope=Port_Setting(Port_ModesFight()!=2&&Port_Team(who)==Port_Team(0)?"cpu_transform_allies":"cpu_transform_enemies",1);
+  {int scenario=Port_ScenarioCpuScope(who);if(scenario>=0)scope=scenario;}
+  if(!(sCpuPolicyLogged&(1u<<who))){sCpuPolicyLogged|=1u<<who;fprintf(stderr,"bt3: cpu policy: actor%d scope%d native_allowed%d effective_override%d mode%d mod%d\n",who,scope,ct_read(c,0x1300),Port_CpuTransformOverride(c),Battle_GetMode(),Port_ModesFight());}
+@@ -7847,9 +7847,34 @@
+ /* Wide positive combat amounts. Round at the original formula boundaries.
+    Split multiply/divide so a representable quotient never wraps. */
+ typedef long long D64;
++/* No crossing from guest soft-float registers to a hard-float runtime for i64 casts.
++   Positive combat quantities clamp at INT64_MAX. Round binary32 to nearest, even. */
+ static D64 DReal(double x){
+-    return !(x>0)?0:x>=0x1p63?9223372036854775807LL:(D64)x;
+-}
++    union {double f;unsigned long long u;} a;
++    a.f=x;
++    int e=(int)((a.u>>52)&2047)-1023;
++    if ((a.u>>63)||e<0||(e==1024&&(a.u&0xfffffffffffffULL))) return 0;
++    if(e>=63)return 9223372036854775807LL;
++    unsigned long long v=(a.u&0xfffffffffffffULL)|0x10000000000000ULL;
++    return e<=52?(D64)(v>>(52-e)):(D64)(v<<(e-52));
++}
++static float DFloat(D64 v){
++    if(v<=2147483647LL)return (float)(int)v;
++    union{unsigned u;float f;}a;
++    unsigned long long x=(unsigned long long)v;
++    int e=31;
++    while(e<62&&(x>>(e+1)))++e;
++    unsigned shift=e-23;
++    unsigned sig=(unsigned)(x>>shift);
++    unsigned long long rem=x&((1ULL<<shift)-1),half=1ULL<<(shift-1);
++    if(rem>half||(rem==half&&(sig&1)))++sig;
++    a.u=((unsigned)(e+126)<<23)+sig;
++    return a.f;
++}
++static double DDouble(D64 v){
++    return (double)(int)(v>>32)*4294967296.0+(double)(unsigned)v;
++}
++
+ static int DNative(D64 v){return v>2147483647LL?2147483647:v<0?0:(int)v;}
+ static D64 DAdd(D64 a,D64 b){
+     return b>0 && a>9223372036854775807LL-b?9223372036854775807LL:a+b;
+@@ -7861,9 +7886,9 @@
+     return DAdd(q*m,(v%n)*m/n);
+ }
+ static D64 DScale(D64 v,float k){
+-    float old=(float)v*k;
++    float old=DFloat(v)*k;
+     if(v<=2147483647 && old<0x1p31f)return DReal(old);
+-    return DReal((double)v*(double)k);
++    return DReal(DDouble(v)*(double)k);
+ }
+ static D64 DRound(D64 v){return v<10 || !(v%10)?v:DAdd(v,10-v%10);}
+ /* Credit actual nonlethal HP loss after rounding and mode-specific limits.
+@@ -7998,13 +8023,13 @@
+                 long long ownP = Port_CharaPowerValue(am->chara, am->costume);
+                 long long effP = Port_ActorEffectivePower(hitIdx);
+                 float mult = ps_off_ratio(effP, ownP, 0x800000p-19f);
+-                if (mult > 0x800000p-23f) amount = r6_clamp_damage(DReal((double)amount * (double)mult));
++                if (mult > 0x800000p-23f) amount = r6_clamp_damage(DReal(DDouble(amount) * (double)mult));
+             }
+             if (r6_is_bergamo(am->chara)&&bergLocal()){
+                 extern long long Port_CharaPowerValue(int,int);
+                 long long cap=Port_CharaPowerValue(am->chara,am->costume);
+                 float ratio=ps_off_ratio(cap,Port_ActorEffectivePower(hitIdx),64.f);
+-                if(ratio>1&&amount>0){amount=DReal((double)amount/ratio);if(!amount)amount=1;}
++                if(ratio>1&&amount>0){amount=DReal(DDouble(amount)/ratio);if(!amount)amount=1;}
+             }
+             if (black_is_chara(am->chara) && sBlackZenkai[hitIdx] > 0) {
+                 extern long long Port_CharaPowerValue(int, int);
+@@ -8059,14 +8084,14 @@
+         long long effP = Port_ActorEffectivePower(defSide);
+         float mult = ps_def_ratio(effP, ownP, 0x800000p-17f);
+         if (mult < 0xacccccp-23f) mult = 0xacccccp-23f;
+-        amount = DReal(amount<=2147483647LL?(double)((float)amount/mult):(double)amount/mult);
++        amount = DReal(amount<=2147483647LL?(double)(DFloat(amount)/mult):DDouble(amount)/mult);
+     } else if (dm && moro_is_chara(dm->chara) && (sMoroAbsorbed[defSide] > 0 || sMoroAbsorbedPower[defSide] > 0)) {
+         extern long long Port_CharaPowerValue(int, int);
+         long long ownP = Port_CharaPowerValue(dm->chara, dm->costume);
+         long long effP = Port_ActorEffectivePower(defSide);
+         float mult = ps_def_ratio(effP, ownP, 0x800000p-17f);
+         if (mult > 0x800000p-23f) {
+-            amount = DReal(amount<=2147483647LL?(double)((float)amount/mult):(double)amount/mult);
++            amount = DReal(amount<=2147483647LL?(double)(DFloat(amount)/mult):DDouble(amount)/mult);
+         }
+     }
+     if (dm && broly_tier(dm->chara) > 0 && sBrolyFury[defSide] > 0) {
+@@ -8075,7 +8100,7 @@
+         long long effP = Port_ActorEffectivePower(defSide);
+         float mult = ps_def_ratio(effP, ownP, 0x800000p-20f);
+         if (mult > 0x800000p-23f) {
+-            amount = DReal(amount<=2147483647LL?(double)((float)amount/mult):(double)amount/mult);
++            amount = DReal(amount<=2147483647LL?(double)(DFloat(amount)/mult):DDouble(amount)/mult);
+         }
+         int f = sBrolyFury[defSide];
+         int red = (broly_tier(dm->chara) == 2)
+@@ -8093,13 +8118,13 @@
+         long long ownP = Port_CharaPowerValue(dm->chara, dm->costume);
+         long long effP = Port_ActorEffectivePower(defSide);
+         float mult = ps_def_ratio(effP, ownP, r6_is_bergamo(dm->chara) ? 0x800000p-19f : 0x800000p-20f);
+-        if (mult > 0x800000p-23f) amount = DReal(amount<=2147483647LL?(double)((float)amount/mult):(double)amount/mult);
++        if (mult > 0x800000p-23f) amount = DReal(amount<=2147483647LL?(double)(DFloat(amount)/mult):DDouble(amount)/mult);
+     }
+     if(dm&&r6_is_bergamo(dm->chara)&&bergLocal()){
+         extern long long Port_CharaPowerValue(int,int);
+         long long cap=Port_CharaPowerValue(dm->chara,dm->costume);
+         float ratio=ps_def_ratio(cap,Port_ActorEffectivePower(defSide),16.f);
+-        if(ratio>1)amount=DReal((double)amount*ratio);
++        if(ratio>1)amount=DReal(DDouble(amount)*ratio);
+     }
+     if (dm && gomah_is_chara(dm->chara) && sGomahAdapt[defSide] > 0 && gomah_on()) {
+         int red = sGomahAdapt[defSide] / 4;
