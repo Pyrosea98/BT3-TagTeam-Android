@@ -1,0 +1,86 @@
+--- a/battle_btl_tech_b.i
++++ b/battle_btl_tech_b.i
+@@ -3202,6 +3202,10 @@
+ 
+ s32 BtlSuper_GetKiCost(BtlTechBChr *chr, s32 slot) {
+     s32 ki = STC_super(chr)->ki[slot - 2];
++    if (slot == 4 && ki == 0xFFFFF) {
++        BtlTechBMember *m = BtlMember_GetActive(chr);
++        if (m && (m->chara == 150 || m->chara == 152)) ki = 100000;
++    }
+     _Static_assert(__builtin_offsetof(BtlTechBGauge,unk8)==8 && __builtin_offsetof(BtlTechBGauge,unk20)==32 && sizeof(s32)==4,"ARM gauge");
+     /* DBS Broly second outfit: passive drain can take two ki before input
+        is checked. Spend the remaining gauge only for a full-cost Blast 2. */
+--- a/plat_fighters.c
++++ b/plat_fighters.c
+@@ -1626,6 +1626,51 @@
+     return n;
+ }
+ 
++/* General Blue only. Keep the original script immutable. The local ES page
++   lacks the rocket entry present in its other locales. Five bars = 100000. */
++static void skill_blue_ultimate(void *textSlot) {
++    uint32_t addr = 0;
++    const uint16_t *src;
++    uint16_t *out, row[160];
++    int i, len, insert = -1, fourth = -1, fifth = -1, entries = 0, extra = 0;
++    if (!textSlot) return;
++    memcpy(&addr, textSlot, sizeof(addr));
++    if (!addr) return;
++    src = (const uint16_t *)(uintptr_t)addr;
++    for (len = 0; len < 0x8000 && src[len]; len++) {}
++    if (len < 12 || len == 0x8000) return;
++    for (i = 0; i + 6 < len; i++) {
++        if (i && src[i-1] != '\n' && src[i-1] != 0xfeff) continue;
++        if (src[i] != '!' || src[i+1] != 'F') continue;
++        if (src[i+2] == '$' && src[i+3] != '0') {
++            if (src[i+3] == '1') insert = i;
++            break;
++        }
++        if (src[i+2] != '*') continue;
++        entries++;
++        if (entries == 4) fourth = i;
++        if (entries == 5 && src[i+3] == '1' && src[i+4] == '4' && src[i+5] == '0')
++            fifth = i;
++    }
++    if (insert < 0) return;
++    if (entries == 4 && fourth >= 0 &&
++        skill_has(src, fourth, "Ataque Especial") &&
++        skill_has(src + fourth, insert - fourth, "Skewer!")) {
++        extra = skill_name_units(row, 160,
++            "!F*150¡Chispa de motor cohete!\n!1#<PAD=Ｌ２＋↓＋△>\n!2#<PAD=†下＋Ⅱ必１>\n"
++            "!8#<PAD=Ｒ１＋↓＋△>\n!4#<PAD=Ｌ１＋↓＋△>\n");
++        if (extra <= 0 || extra >= 160) return;
++    } else if (entries != 5 || fifth < 0) return;
++    out = (uint16_t *)(uintptr_t)Port_GameBigAlloc((len + extra + 1) * 2);
++    if (!out) return;
++    memcpy(out, src, insert * 2);
++    if (extra) memcpy(out + insert, row, extra * 2);
++    else out[fifth+4] = '5';
++    memcpy(out + insert + extra, src + insert, (len + 1 - insert) * 2);
++    addr = (uint32_t)(uintptr_t)out;
++    memcpy(textSlot, &addr, sizeof(addr));
++}
++
+ void Port_PatchSkillText(int chara, int costume, void *param, void *textSlot) {
+     unsigned char *p = (unsigned char *)param;
+     uint16_t *src;
+@@ -1825,6 +1870,7 @@
+             liveFusion++;
+         }
+     }
++    if (chara == 150) skill_blue_ultimate(textSlot);
+     if (!rewriteForms && liveTrans == 0 && liveFusion == 0) {
+         return; /* (nothing to list) */
+     }
+--- a/port/src/gs/mod_esencia_pause_ui.inc
++++ b/port/src/gs/mod_esencia_pause_ui.inc
+@@ -106,7 +106,7 @@
+     struct Token {const char *native; const char *text; int glyph;};
+     static const Token tokens[]={
+         {"○","",MP_CIRCLE},{"□","",MP_SQUARE},{"△","",MP_TRIANGLE},{"×","",MP_CROSS},
+-        {"←","",MP_LEFT},{"→","",MP_RIGHT},{"↑","↑",-1},{"↓","↓",-1},
++        {"←","",MP_LEFT},{"→","",MP_RIGHT},{"↑","",MP_UP},{"↓","",MP_DOWN},
+         {"Ｆ㊧","←",-1},{"Ｆ㊨","→",-1},{"＋","+",-1},{"／","/",-1},
+         {"（","(",-1},{"）",")",-1},{"Ｒ３","",MP_R3},{"Ｌ２","",MP_L2},
+         {"Ｌ１","L1",-1},{"Ｌ３","L3",-1},{"Ｒ１","R1",-1},{"Ｒ２","R2",-1},

@@ -1,0 +1,63 @@
+{
+ "parentSource": "8cf0797acb46dbdda65fc03af9e025972bf245f0",
+ "parentApk": "e3cb3e6e62b53dbee2ff53fc60106d664d3097ee59fabaebb572172bbefd7747",
+ "parentEngine": {
+  "lib/arm64-v8a/libbt3.so": "4eed3e7ad9f4d250330ae88b29bfb392a462ae06b59e7157409a7e6fb62e3c0d",
+  "assets/libbt3.so.mem": "631567b62f31fdcf93539dd62cc270b50f778bc756010f2798226e7eed39de2f",
+  "assets/libbt3.so.dat": "a611aa933314727e5ca51a4d298385a4f4e1b4e3b23f843b7bc170a08366a0a9",
+  "assets/libbt3.so.rel": "2bd9b8586a46a7d5e1bef88d0e184aa02448a76936453c91c8176f26dbafd9b1"
+ },
+ "engineDir": "flecha593",
+ "sources": {
+  "battle_btl_tech_b.i": {
+   "before": "3f61198b9df1737cd66e8ef30e5688892053b827b55e7bcb7653f7934db2325d",
+   "after": "cd112ababa566c0bf2c4366e532311f4b81fecdde4a4383b8213d85512ad1e73",
+   "patch": "0f2683a212b1c94e9fa823f1c33cbf5e9eb1f624f35bcd0654cb6f59b7b876b5"
+  },
+  "plat_fighters.c": {
+   "before": "2fe6aa22928d281f31c36413bce4fc3323983220d48a8476dce98183b5ca87e9",
+   "after": "0c2fc502643738619267b0ac1be8c19dbced8dcc09cf711cab7c925654a3c3ee",
+   "patch": "65d4cb61125d833663dca95fd2eac2441795a4f791a7394f28d557b88ce7af93"
+  },
+  "port/src/gs/mod_esencia_pause_ui.inc": {
+   "before": "97162bda043bfd45f54a36ff5b63a3daecc7f25f592e09c88cfe5f4b94c6e251",
+   "after": "f12cf4ca9fe96818de244f47915d1f8f5315d27722e3aec0b1c4d5e6edf8df26",
+   "patch": "333e83c467e785d86cdd090745db4527d56cb36990307d7e4ede3c0cd55fc826"
+  }
+ },
+ "objects": {
+  "battle_btl_tech_b.o": [
+   "bc16a1381e98d0259009459b8d1666168553892c73d3d9b3362b240dc2dc46d0",
+   "3dbc6df3f3801970bb3c802ef49a764f05342db468cd0e4fcf55544a71ac95b9"
+  ],
+  "pc_plat_fighters.o": [
+   "5331f05ac4dc6af677fde84d65e8ab7f39d7555be24e6b4f382d1333c821ddec",
+   "0b94a97efedfaf9d5996a2e2296506b43d92f09191f3858be694afb0da943017"
+  ],
+  "cxx_ui.o": [
+   "53b19628470b11906e04c70f4224ef41da818c029dc411669c2b8acbc5f87804",
+   "d98f6e3ddfbc8452c8090c3c494b04d4bc7a126538f22d3bd1b25cf58a1768c1"
+  ]
+ },
+ "unchanged": 390,
+ "stubs": 107,
+ "motor": {
+  "lib/arm64-v8a/libbt3.so": "ac290bae6cf1dadcfbecc63218e5bdfdc3f2d1c23fa5de7cb59454afd6be1da5",
+  "assets/libbt3.so.mem": "7dacf7c994cea5939730a5b9afc0585f3b2734a1bc43df699d4b62a9fd34c7e1",
+  "assets/libbt3.so.dat": "8f9558442f81e8bc04bd166010686f7e1fe217b4d360861f2c550dbf25eee2fb",
+  "assets/libbt3.so.rel": "fde79633752d8625a9d1bd6e2dca508655aaf2780f3f27d66e7fcaf1c8edf57e"
+ },
+ "delta": "649f0a2d88895f301e3bf4f52632817cb314a5f49dd3264f1774a4bcb008e89e",
+ "launcher": {
+  "DR_VERSION_CODE": 593,
+  "DR_VERSION_NAME": "0.5-alpha-nightly.593",
+  "gradle": "8.14.3",
+  "sourcesUnchanged": true,
+  "shell": "ae80c956a621193bac2eeda070c9825f1a787b6b3bd54e65be9222eb639c1ca8"
+ },
+ "apk": {
+  "sha": "a3cb116c33c1cee714d3abd8d30a950c15fe27fcf69a00d3f3573bd3771c566c",
+  "size": 2001242464,
+  "cert": "d168d1bc90865404a97ef6022cfcd03d0516cb7ae7afeb34af851a2bfdc524fc"
+ }
+}
